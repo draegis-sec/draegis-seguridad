@@ -1,7 +1,7 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2",
+  "versionCode": 4,
+  "versionName": "1.3",
   "url": "https://github.com/dreamhell-dotcom/draegis-seguridad/releases/download/v1.0.0/Draegis.apk",
-  "sha256": "9ed2abe7167deb517b0b12c7cc0ea6ed0c6a76605ae5c2f319a3ec3b0c213f85",
-  "notas": "Boveda mas facil: entra con huella/rostro, PIN o contrasena (lo eliges al crearla). Guarda claves directo desde el generador. Importa tus contrasenas de Google o iCloud (archivo .csv, procesado en tu telefono). Antirrobo: bloqueo por intentos y borrado opcional. Respaldo cifrado y firmado. Nueva Seguridad: chequeo del dispositivo (Android) y cuadricula de 2 pasos para todas tus plataformas (bancos, compras, redes, juegos)."
+  "sha256": "b96185874aaa4eead605f31e639381fb35ca877a6d3c133ed1028b05c1bb79e1",
+  "notas": "Nuevo boton Buscar actualizaciones en Seguridad (comprueba al instante y te dice si ya estas al dia). Asistente de recuperacion mucho mas completo: primeros pasos si te hackearon y guias paso a paso para correo (Gmail, Outlook, Yahoo, Apple), redes (Facebook, Instagram, TikTok, X, Snapchat, LinkedIn, Pinterest), mensajeria (WhatsApp, Telegram, Discord), compras y pagos (Amazon, Mercado Libre, PayPal), banco y dinero (banca, Nequi, DaviPlata, Binance) y entretenimiento (Netflix, Spotify, Steam), con enlaces oficiales."
 }
