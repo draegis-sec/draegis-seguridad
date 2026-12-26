@@ -1,7 +1,7 @@
 {
-  "versionCode": 10,
-  "versionName": "1.9",
+  "versionCode": 11,
+  "versionName": "1.10",
   "url": "https://github.com/dreamhell-dotcom/draegis-seguridad/releases/download/v1.0.0/Draegis.apk",
-  "sha256": "e986991808faed343063265e90e76a17d49e0350f5bb4c0bf5f2630cfaec188f",
-  "notas": "Boveda: nuevo boton 'Cambiar contrasena / PIN' estando dentro. Botones mas grandes y legibles. El boton de huella ahora muestra en pantalla que pasa (diagnostico) y puede usar el bloqueo del telefono (PIN/patron) como respaldo si no tienes huella registrada."
+  "sha256": "d1433de166f899e18ebe9f3f7c5816c4653b3ef5d7a46008968e5db32eb68461",
+  "notas": "Correccion de fondo: los APK anteriores empaquetaban una version vieja de la app. Esta ya incluye TODO: boton Cambiar contrasena/PIN, botones grandes, diagnostico de la huella con respaldo por PIN/patron del telefono, recuperacion ampliada y alternativas de codigo abierto."
 }
