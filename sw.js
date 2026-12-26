@@ -1,5 +1,5 @@
 /* Draegis — service worker: auto-actualiza (busca lo último) y funciona sin internet */
-const CACHE = 'draegis-v2';
+const CACHE = 'draegis-v3';
 const ASSETS = [
   './',
   './index.html',

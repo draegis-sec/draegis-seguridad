@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<title>Draegis — Contraseñas y Recuperación</title>
+<title>Draegis Security Manager</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="description" content="Gestor de contraseñas y recuperación de cuentas de Draegis. 100% local: tus datos nunca salen del dispositivo.">
 <meta name="theme-color" content="#0d0b14">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Draegis">
+<meta name="apple-mobile-web-app-title" content="Draegis Security">
 <style>
   :root{
     --bg:#0d0b14; --bg2:#141120; --card:#16131f; --line:#2b2640;
@@ -220,6 +220,11 @@
     <h3 style="font-size:16px;margin:16px 2px 6px">🔐 Tus plataformas</h3>
     <div class="sub" style="margin-bottom:12px">Toca cada app para ver cómo activar la verificación en 2 pasos y marcar tu avance.</div>
     <div id="platGrid"></div>
+    <h3 style="font-size:16px;margin:22px 2px 6px">🧩 Alternativas de código abierto</h3>
+    <div class="sub" style="margin-bottom:10px">Apps libres y de buena reputación para cuando no quieras dejar tus datos en las grandes empresas. Descárgalas <b>solo</b> del sitio oficial o de la tienda (Play Store / App Store / F-Droid): nunca de enlaces raros.</div>
+    <div id="altList"></div>
+    <button class="mini" id="btnCheckUpd" style="width:100%;margin-top:18px;padding:12px">🔄 Buscar actualizaciones</button>
+    <div class="msmall" id="updVer" style="text-align:center;margin-top:6px"></div>
   </section>
 
   <!-- RECUPERAR -->
@@ -590,7 +595,7 @@ async function renderVault(){
         </div>
         <div id="lmBody"></div>
         <button class="btn" id="mpCreate" style="margin-top:14px">Crear bóveda</button>
-        <div class="msmall" style="margin-top:10px">💡 Con huella no tienes que recordar nada. Te pedimos un <b>PIN de respaldo</b> por si la huella falla o cambias de teléfono. <b>Si olvidas todo, los datos no se pueden recuperar</b> (ni nosotros: nunca salen de aquí).</div>
+        <div class="msmall" style="margin-top:10px">💡 Si tu teléfono tiene huella/rostro, la <b>activamos automáticamente</b> al crear la bóveda (con cualquier método), así siempre puedes entrar con la huella. El <b>PIN o contraseña</b> queda como respaldo por si la huella falla o cambias de teléfono. <b>Si olvidas el respaldo y pierdes la huella, los datos no se pueden recuperar</b> (ni nosotros: nunca salen de aquí).</div>
       </div>`;
     let lm='bio';
     const lmRender=()=>{$('#lmBody').innerHTML = lm==='pwd'
@@ -605,10 +610,12 @@ async function renderVault(){
       const salt=b64(crypto.getRandomValues(new Uint8Array(16)));
       localStorage.setItem(VKEY,JSON.stringify({salt,iv:'',ct:'',kind:(lm==='pwd'?'pwd':'pin')}));
       vaultKey=await deriveKey(a,unb64(salt));currentMaster=a;vaultData=[];await saveVault();
-      if(lm==='bio'){
-        if(await bioAvailable()){try{await bioEnable(a);toast('Bóveda creada con huella ✓');}catch(e){toast('Bóveda creada. Activa la huella luego desde la bóveda.');}}
-        else toast('Bóveda creada. Este equipo no tiene huella; entra con tu PIN.');
-      }else toast('Bóveda creada ✓');
+      // Activa huella/rostro automáticamente si el equipo la tiene, sea cual sea el método elegido.
+      // Así, aunque uses una contraseña que no memorizas, siempre podrás entrar con la huella.
+      let bioOn=false;
+      if(await bioAvailable()){try{await bioEnable(a);bioOn=true;}catch(e){}}
+      if(lm==='bio') toast(bioOn?'Bóveda creada con huella ✓':'Bóveda creada. Entra con tu PIN; este equipo no activó la huella.');
+      else toast(bioOn?'Bóveda creada ✓ — también abre con tu huella':'Bóveda creada ✓');
       renderVault();};
   }else{
     const kind=(JSON.parse(stored).kind)||'pwd';
@@ -749,17 +756,69 @@ $('#impFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!vaultKey)r
 
 /* ===== RECUPERAR ===== */
 const REC=[
- {ic:'💬',t:'WhatsApp',lead:'Si te robaron el WhatsApp o clonaron tu número:',steps:['Abre WhatsApp, ingresa tu número y pon el código de 6 dígitos que llega por SMS.','Si hay verificación en dos pasos y no la sabes, espera los días que indica la app o escribe a soporte.','Al entrar: Ajustes › Dispositivos vinculados › cerrar todas las sesiones.','Activa Ajustes › Cuenta › Verificación en dos pasos con un PIN tuyo.','Avisa a tus contactos que no manden dinero: los estafadores les escriben.'],link:'https://faq.whatsapp.com/1131652977079567'},
- {ic:'📧',t:'Gmail / Google',lead:'El correo es la llave maestra: recupéralo primero.',steps:['Entra a la recuperación oficial de Google y responde las preguntas (última contraseña, teléfono, correo alterno).','Hazlo desde un dispositivo y lugar que ya hayas usado antes.','Cambia la contraseña y revisa Seguridad › Tus dispositivos; cierra los desconocidos.','Activa la Verificación en 2 pasos.','Revisa filtros y reenvíos en Gmail: suelen dejar reglas para espiarte.'],link:'https://accounts.google.com/signin/recovery'},
- {ic:'📨',t:'Outlook / Hotmail',lead:'Cuentas @hotmail, @outlook, @live:',steps:['Entra a la recuperación oficial de Microsoft e ingresa tu correo.','Si no llega el código, usa el formulario de recuperación con el máximo de datos.','Cambia la contraseña y revisa Seguridad › Actividad de inicio de sesión.','Activa la verificación en dos pasos.'],link:'https://account.live.com/acsr'},
- {ic:'📘',t:'Facebook',lead:'Cuenta hackeada o sin acceso:',steps:['Ve a facebook.com/hacked y sigue "Mi cuenta está comprometida".','Si cambiaron tu correo, revierte desde el enlace que llegó al correo original.','Cambia la contraseña y cierra sesiones extrañas en Seguridad.','Activa la autenticación en dos pasos.','Si no entras, sube una identificación en el formulario.'],link:'https://www.facebook.com/hacked'},
- {ic:'📷',t:'Instagram',lead:'Cuenta robada o sin acceso:',steps:['En el inicio toca "¿Olvidaste tu contraseña?" y pide el enlace.','Si cambiaron tus datos, usa "Mi cuenta fue hackeada"; piden un video selfie.','Cambia la contraseña y revisa la actividad de inicio de sesión.','Activa la autenticación en dos pasos.'],link:'https://www.instagram.com/hacked'},
- {ic:'🏦',t:'Banco / dinero',lead:'Si crees que entraron a tu banca o billetera:',steps:['Llama YA a la línea oficial del banco (reverso de la tarjeta) y bloquea accesos y tarjetas.','No uses enlaces de correos/SMS; entra escribiendo tú la dirección o por la app.','Cambia la contraseña de la banca y del correo asociado.','Revisa y reporta movimientos no reconocidos; pide constancia.','Activa alertas y verificación en dos pasos.'],link:''}
+ // --- PRIMEROS PASOS ---
+ {cat:'Primeros pasos',ic:'🚨',t:'Si te hackearon (haz esto YA)',lead:'Guía rápida en orden. Haz primero lo del correo: es la llave de casi todo.',steps:['Desde OTRO dispositivo de confianza, recupera primero tu CORREO principal y cámbiale la contraseña.','Cambia la contraseña de la cuenta afectada por una fuerte y ÚNICA (genérala aquí y guárdala en la bóveda).','Cierra todas las sesiones/dispositivos activos en la cuenta.','Activa la verificación en 2 pasos y guarda los códigos de respaldo.','Revisa que no te hayan dejado trampas: reenvíos y filtros de correo, correo/teléfono de recuperación cambiados, apps conectadas.','Si hay dinero (banco, billetera, tarjetas guardadas): llama al banco y bloquea.','Avisa a tus contactos que no manden dinero ni hagan clic: los estafadores les escriben desde tu cuenta.','Denuncia: en Colombia, CAI Virtual de la Policía (caivirtual.policia.gov.co) o línea 165.'],link:'',note:'Haz los pasos en este orden. Si no puedes entrar a una cuenta, abre su ficha más abajo.'},
+ // --- CORREO ---
+ {cat:'Correo (recupéralo primero)',ic:'📧',t:'Gmail / Google',lead:'El correo es la llave maestra.',steps:['Entra a la recuperación oficial de Google y responde (última contraseña, teléfono, correo alterno).','Hazlo desde un dispositivo y lugar que ya hayas usado.','Cambia la contraseña y en Seguridad › Tus dispositivos cierra los desconocidos.','Activa la Verificación en 2 pasos.','Revisa filtros y reenvíos en Gmail: suelen dejar reglas para espiarte.'],link:'https://accounts.google.com/signin/recovery'},
+ {cat:'Correo (recupéralo primero)',ic:'📨',t:'Outlook / Hotmail / Live',lead:'Cuentas @hotmail, @outlook, @live:',steps:['Entra al formulario oficial de recuperación de Microsoft e ingresa tu correo.','Si no llega el código, completa el formulario con el máximo de datos reales.','Cambia la contraseña y revisa Seguridad › Actividad de inicio de sesión.','Activa la verificación en dos pasos.','Revisa reglas de reenvío automático en la bandeja.'],link:'https://account.live.com/acsr'},
+ {cat:'Correo (recupéralo primero)',ic:'📩',t:'Yahoo',lead:'Cuentas @yahoo:',steps:['Entra a la página de recuperación de Yahoo.','Verifica con tu teléfono o correo alterno.','Cambia la contraseña y revisa la actividad reciente.','Activa la verificación en dos pasos.'],link:'https://login.yahoo.com/account/recovery'},
+ {cat:'Correo (recupéralo primero)',ic:'🍎',t:'Apple ID / iCloud',lead:'Tu Apple ID controla iPhone, iCloud y compras:',steps:['Entra a iforgot.apple.com y sigue la recuperación.','Si tienes otro dispositivo Apple tuyo, úsalo para aprobar el restablecimiento.','Cambia la contraseña y revisa los dispositivos de confianza.','Verifica que la autenticación de doble factor siga en TUS números.','Revisa "Buscar" por si activaron bloqueo o rastreo.'],link:'https://iforgot.apple.com'},
+ // --- REDES ---
+ {cat:'Redes sociales',ic:'📘',t:'Facebook',lead:'Cuenta hackeada o sin acceso:',steps:['Ve a facebook.com/hacked y elige "Mi cuenta está comprometida".','Si cambiaron tu correo, revierte desde el enlace que llegó a tu correo original.','Cambia la contraseña y cierra sesiones extrañas en Seguridad.','Activa la autenticación en dos pasos.','Si no entras, sube una identificación en el formulario.'],link:'https://www.facebook.com/hacked'},
+ {cat:'Redes sociales',ic:'📷',t:'Instagram',lead:'Cuenta robada o sin acceso:',steps:['En el inicio toca "¿Olvidaste tu contraseña?" y pide el enlace.','Si cambiaron tus datos, usa "Mi cuenta fue hackeada"; piden un video selfie.','Cambia la contraseña y revisa la actividad de inicio de sesión.','Activa la autenticación en dos pasos.','Quita apps/accesos de terceros desconocidos.'],link:'https://www.instagram.com/hacked'},
+ {cat:'Redes sociales',ic:'🎵',t:'TikTok',lead:'Cuenta robada o bloqueada:',steps:['En el inicio toca "¿Olvidaste la contraseña?" y recupera por teléfono o correo.','Si no puedes, usa "Informar un problema" › cuenta hackeada en soporte.','Cambia la contraseña y cierra sesión en todos los dispositivos.','Activa la verificación en dos pasos.'],link:'https://support.tiktok.com'},
+ {cat:'Redes sociales',ic:'✖️',t:'X (Twitter)',lead:'Sin acceso o cuenta comprometida:',steps:['Pide restablecer contraseña desde tu correo o teléfono.','Si no puedes, usa el formulario oficial para recuperar el acceso.','Cambia la contraseña y revisa apps conectadas.','Activa la autenticación en dos fases.'],link:'https://help.x.com/forms/account-access/regain-access'},
+ {cat:'Redes sociales',ic:'👻',t:'Snapchat',lead:'Cuenta hackeada o bloqueada:',steps:['Restablece la contraseña desde la app o la web.','Si está comprometida, usa el centro de ayuda › "Mi cuenta fue hackeada".','Revisa el correo y teléfono vinculados.','Activa la verificación en dos pasos.'],link:'https://help.snapchat.com'},
+ {cat:'Redes sociales',ic:'💼',t:'LinkedIn',lead:'Cuenta robada o sin acceso:',steps:['Restablece la contraseña; si cambiaron el correo, usa el centro de ayuda.','Reporta "cuenta hackeada" y verifica tu identidad.','Cierra sesiones activas.','Activa la verificación en dos pasos.'],link:'https://www.linkedin.com/help/linkedin'},
+ {cat:'Redes sociales',ic:'📌',t:'Pinterest',lead:'Sin acceso a tu cuenta:',steps:['Restablece la contraseña desde tu correo.','Si no puedes, usa el centro de ayuda para recuperar el acceso.','Revisa el correo vinculado y cambia la contraseña.','Activa la autenticación en dos pasos.'],link:'https://help.pinterest.com'},
+ // --- MENSAJERÍA ---
+ {cat:'Mensajería',ic:'💬',t:'WhatsApp',lead:'Si te robaron el WhatsApp o clonaron tu número:',steps:['Reinstala y registra tu número; pon el código de 6 dígitos que llega por SMS.','Si hay verificación en dos pasos ajena, espera los días que indica la app.','Entra: Ajustes › Dispositivos vinculados › cierra todas las sesiones.','Activa Ajustes › Cuenta › Verificación en dos pasos con un PIN tuyo + correo.','Avisa a tus contactos que no manden dinero.'],link:'https://faq.whatsapp.com/1131652977079567'},
+ {cat:'Mensajería',ic:'✈️',t:'Telegram',lead:'Cuenta tomada por otro:',steps:['Abre Telegram en otro dispositivo donde sigas con sesión.','Ajustes › Dispositivos › cierra todas las otras sesiones.','Activa Privacidad y seguridad › Verificación en dos pasos (contraseña + correo).','Si perdiste el número, recupéralo con tu operador primero.'],link:'',note:'Se hace dentro de la app; si perdiste el número, habla con tu operador.'},
+ {cat:'Mensajería',ic:'🎮',t:'Discord',lead:'Cuenta hackeada:',steps:['Restablece la contraseña desde tu correo.','Si no puedes, abre un ticket en soporte de Discord.','Cierra todas las sesiones y revisa apps autorizadas.','Activa la verificación en dos pasos y guarda los códigos.'],link:'https://support.discord.com'},
+ // --- COMPRAS Y PAGOS ---
+ {cat:'Compras y pagos',ic:'🛒',t:'Amazon',lead:'Si entraron a tu cuenta de compras:',steps:['Cambia la contraseña de inmediato; si no puedes entrar, usa "¿Olvidaste tu contraseña?".','Revisa pedidos recientes y direcciones nuevas que no reconozcas.','Cierra sesión en todos los dispositivos.','Quita tarjetas no reconocidas y activa la verificación en dos pasos.','Reporta cargos no reconocidos a Amazon y a tu banco.'],link:'https://www.amazon.com'},
+ {cat:'Compras y pagos',ic:'🛍️',t:'Mercado Libre',lead:'Cuenta o Mercado Pago comprometidos:',steps:['Cambia la contraseña desde la app oficial.','Revisa compras, ventas y movimientos de Mercado Pago.','Cierra sesiones y quita medios de pago desconocidos.','Activa la verificación en dos pasos y repórtalo en Ayuda.'],link:'https://www.mercadolibre.com.co/ayuda'},
+ {cat:'Compras y pagos',ic:'💰',t:'PayPal',lead:'Si crees que entraron a tu PayPal:',steps:['Cambia la contraseña; si no puedes, usa "¿Problemas para iniciar sesión?".','Revisa actividad y pagos no reconocidos; repórtalos en el Centro de resoluciones.','Quita tarjetas/cuentas bancarias que no reconozcas.','Activa la verificación en dos pasos.','Avisa a tu banco si hubo cargos.'],link:'https://www.paypal.com'},
+ // --- BANCO Y DINERO ---
+ {cat:'Banco y dinero',ic:'🏦',t:'Banco / tarjetas',lead:'Si entraron a tu banca o clonaron tu tarjeta:',steps:['Llama YA a la línea oficial del banco (reverso de la tarjeta) y bloquea accesos y tarjetas.','No uses enlaces de SMS/correo; entra escribiendo tú la dirección o por la app.','Cambia la contraseña de la banca y del correo asociado.','Reporta movimientos no reconocidos y pide constancia/radicado.','Activa alertas de movimientos y verificación en dos pasos.'],link:'',note:'Usa SIEMPRE la línea del reverso de tu tarjeta o la app oficial.'},
+ {cat:'Banco y dinero',ic:'💜',t:'Nequi',lead:'Si perdiste acceso o ves movimientos raros:',steps:['Llama a la línea oficial de Nequi y bloquea la cuenta.','Cambia tu clave desde la app oficial.','Revisa movimientos y reporta los no reconocidos.','Activa biometría y alertas.'],link:'',note:'Hazlo desde la app oficial de Nequi o su línea de atención.'},
+ {cat:'Banco y dinero',ic:'❤️',t:'DaviPlata',lead:'Acceso perdido o fraude:',steps:['Llama a la línea oficial de DaviPlata y bloquea.','Cambia la clave desde la app oficial.','Reporta movimientos no reconocidos.','Activa biometría y alertas.'],link:'',note:'Hazlo desde la app oficial de DaviPlata o su línea.'},
+ {cat:'Banco y dinero',ic:'🟡',t:'Binance / cripto',lead:'Si tomaron tu cuenta cripto (actúa en minutos):',steps:['Entra y usa "Deshabilitar cuenta" de emergencia si ves actividad extraña.','Cambia la contraseña y el correo si lo cambiaron.','Revisa retiros y direcciones en lista blanca; quita las que no pusiste tú.','Activa 2FA con app de autenticación (no solo SMS).','Contacta soporte oficial y reporta.'],link:'https://www.binance.com/en/support'},
+ // --- ENTRETENIMIENTO Y JUEGOS ---
+ {cat:'Entretenimiento y juegos',ic:'🎬',t:'Netflix',lead:'Si entraron a tu cuenta:',steps:['Cambia la contraseña en Cuenta › Contraseña.','Toca "Cerrar sesión en todos los dispositivos".','Revisa perfiles nuevos y el método de pago.','Si no puedes entrar, usa la recuperación por correo o teléfono.'],link:'https://www.netflix.com/account'},
+ {cat:'Entretenimiento y juegos',ic:'🎧',t:'Spotify',lead:'Cuenta tomada por otro:',steps:['Usa "Cuenta hackeada" en soporte de Spotify.','Cambia la contraseña y cierra sesión en todos lados.','Si entró por Facebook/Google, protege primero esa cuenta.','Revisa el correo vinculado.'],link:'https://support.spotify.com/article/hacked-account/'},
+ {cat:'Entretenimiento y juegos',ic:'🎯',t:'Steam',lead:'Cuenta de juegos robada:',steps:['Usa el Soporte de Steam › "No puedo iniciar sesión / cuenta robada".','Verifica tu identidad con datos de compra.','Cambia la contraseña y activa Steam Guard (app móvil).','Revisa intercambios y métodos de pago.'],link:'https://help.steampowered.com'},
+ // --- MÁS CORREO ---
+ {cat:'Correo (recupéralo primero)',ic:'🔒',t:'Proton Mail',lead:'Correo cifrado @proton.me / @protonmail:',steps:['Usa la recuperación por correo o teléfono que configuraste.','Si tienes frase de recuperación, úsala para no perder tus mensajes.','Cambia la contraseña y cierra las demás sesiones.','Activa la verificación en dos pasos.'],link:'https://account.proton.me/reset-password'},
+ // --- MÁS REDES ---
+ {cat:'Redes sociales',ic:'🧵',t:'Threads',lead:'Threads usa tu cuenta de Instagram:',steps:['Protege primero tu Instagram (ficha de arriba).','Al recuperar Instagram, Threads vuelve contigo.','Revisa sesiones activas y actividad.'],link:'',note:'Se recupera junto con tu cuenta de Instagram.'},
+ {cat:'Redes sociales',ic:'🟣',t:'Twitch',lead:'Cuenta de streaming robada:',steps:['Restablece la contraseña desde tu correo.','Si no puedes, abre un caso en soporte de Twitch.','Cierra todas las sesiones y revisa conexiones de terceros.','Activa la verificación en dos pasos.'],link:'https://help.twitch.tv'},
+ {cat:'Redes sociales',ic:'👽',t:'Reddit',lead:'Sin acceso a tu cuenta:',steps:['Restablece la contraseña con tu usuario o correo.','Si no tienes correo asociado, contacta soporte.','Revisa apps conectadas y sesiones.','Activa la verificación en dos pasos.'],link:'https://www.reddit.com/password'},
+ // --- MÁS MENSAJERÍA ---
+ {cat:'Mensajería',ic:'🔏',t:'Signal',lead:'Si perdiste acceso o cambiaste de teléfono:',steps:['Reinstala y registra tu número; recibe el código por SMS.','Si tienes PIN de Signal, tenlo a mano.','Revisa Ajustes › Dispositivos vinculados y quita los que no reconozcas.'],link:'',note:'Se maneja dentro de la app; guarda tu PIN de Signal.'},
+ // --- MÁS COMPRAS ---
+ {cat:'Compras y pagos',ic:'📦',t:'AliExpress / Shein / Temu',lead:'Tiendas asiáticas con tus tarjetas guardadas:',steps:['Cambia la contraseña desde la app oficial.','Revisa pedidos y direcciones nuevas que no reconozcas.','Quita tarjetas guardadas que no sean tuyas.','Si entró por Google/Apple/Facebook, protege esa cuenta primero.','Reporta cargos no reconocidos a tu banco.'],link:'',note:'Hazlo dentro de la app oficial de cada tienda.'},
+ {cat:'Compras y pagos',ic:'🅖',t:'Google Pay / Apple Pay',lead:'Billeteras del teléfono:',steps:['Protege primero tu cuenta Google o Apple ID (fichas de Correo).','Quita tarjetas desde pay.google.com o Cartera (iPhone).','Si perdiste el teléfono, bloquéalo y borra las tarjetas en remoto.','Avisa a tu banco para bloquear tarjetas.'],link:'',note:'Se controla desde tu cuenta Google o Apple ID.'},
+ // --- MÁS CRIPTO ---
+ {cat:'Banco y dinero',ic:'🪙',t:'Coinbase',lead:'Cuenta cripto comprometida:',steps:['Bloquea/congela la cuenta desde la app si ves actividad extraña.','Cambia la contraseña y el correo si lo cambiaron.','Revisa direcciones de retiro y quítalas.','Activa 2FA con app de autenticación.','Contacta soporte oficial.'],link:'https://help.coinbase.com'},
+ // --- BANCOS DE COLOMBIA ---
+ {cat:'Bancos de Colombia',ic:'🏛️',t:'Bancolombia',lead:'Banca, app o Botón Bancolombia:',steps:['Llama YA a la línea oficial (01 8000 912345 o *2345) y bloquea.','Entra solo por la app oficial o escribiendo tú la dirección.','Cambia tu clave y revisa movimientos; reporta los no reconocidos.','Activa alertas y biometría.'],link:'',note:'Usa la línea del reverso de tu tarjeta o la app oficial.'},
+ {cat:'Bancos de Colombia',ic:'🔴',t:'Davivienda',lead:'Banca o app Davivienda:',steps:['Llama a la línea oficial de Davivienda y bloquea accesos/tarjetas.','Entra solo por la app oficial.','Cambia la clave y revisa movimientos.','Activa alertas y biometría.'],link:'',note:'Usa la línea oficial o la app de Davivienda.'},
+ {cat:'Bancos de Colombia',ic:'🔵',t:'BBVA Colombia',lead:'Banca móvil o web BBVA:',steps:['Llama a la línea oficial de BBVA y bloquea.','Entra solo por la app oficial.','Cambia la clave y reporta movimientos raros.','Activa alertas y biometría.'],link:'',note:'Usa la línea oficial o la app de BBVA.'},
+ {cat:'Bancos de Colombia',ic:'🏦',t:'Banco de Bogotá',lead:'Banca o app Banco de Bogotá:',steps:['Llama a la línea oficial y bloquea accesos/tarjetas.','Entra solo por la app oficial.','Cambia la clave y revisa movimientos.','Activa alertas.'],link:'',note:'Usa la línea oficial o la app del banco.'},
+ {cat:'Bancos de Colombia',ic:'🟣',t:'Nu (Nubank)',lead:'Tarjeta o cuenta Nu:',steps:['Bloquea la tarjeta desde la app oficial (o la línea de Nu).','Cambia tu clave y revisa movimientos.','Reporta compras no reconocidas desde la misma app.','Activa biometría y notificaciones.'],link:'',note:'Todo se hace desde la app oficial de Nu.'},
+ {cat:'Bancos de Colombia',ic:'🟢',t:'Lulo Bank',lead:'Cuenta Lulo Bank:',steps:['Bloquea desde la app oficial o la línea de Lulo.','Cambia tu clave y revisa movimientos.','Reporta lo no reconocido.','Activa biometría y alertas.'],link:'',note:'Se maneja desde la app oficial de Lulo.'},
+ {cat:'Bancos de Colombia',ic:'🔶',t:'Scotiabank Colpatria',lead:'Banca o app Colpatria:',steps:['Llama a la línea oficial y bloquea.','Entra solo por la app oficial.','Cambia la clave y revisa movimientos.','Activa alertas.'],link:'',note:'Usa la línea oficial o la app del banco.'},
+ {cat:'Bancos de Colombia',ic:'🏦',t:'Otro banco o cooperativa',lead:'Cualquier otra entidad (Banco Caja Social, Banco de Occidente, Bancoomeva, etc.):',steps:['Busca el número en el REVERSO de tu tarjeta (no en correos ni SMS) y llama a bloquear.','Entra solo por la app oficial o escribiendo tú la dirección web.','Cambia la clave de la banca y del correo asociado.','Reporta movimientos no reconocidos y pide radicado.','Activa alertas y doble verificación.'],link:'',note:'La regla de oro: solo la línea del reverso de tu tarjeta o la app oficial.'},
 ];
-$('#recList').innerHTML=REC.map(r=>`<div class="acc"><button><span><span class="ico">${r.ic}</span> ${r.t}</span><span class="arrow">▾</span></button>
-  <div class="body"><div class="lead">${r.lead}</div><ol>${r.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
-  ${r.link?`<a href="${r.link}" target="_blank" rel="noopener">Abrir página oficial ↗</a>`:'<span class="msmall">Usa el teléfono/app oficial de tu banco.</span>'}</div></div>`).join('');
-$('#recList').querySelectorAll('.acc>button').forEach(b=>b.onclick=()=>b.parentElement.classList.toggle('open'));
+(function(){const order=[],by={};REC.forEach(r=>{if(!by[r.cat]){by[r.cat]=[];order.push(r.cat);}by[r.cat].push(r);});
+ let html='';order.forEach(c=>{html+=`<div class="msmall" style="margin:16px 2px 6px;color:var(--teal);font-weight:700;font-size:13px">${c}</div>`;
+  html+=by[c].map(r=>`<div class="acc"><button><span><span class="ico">${r.ic}</span> ${r.t}</span><span class="arrow">▾</span></button>
+   <div class="body"><div class="lead">${r.lead}</div><ol>${r.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
+   ${r.link?`<a href="${r.link}" target="_blank" rel="noopener">Abrir página oficial ↗</a>`:(r.note?`<span class="msmall">${r.note}</span>`:'')}</div></div>`).join('');});
+ $('#recList').innerHTML=html;
+ $('#recList').querySelectorAll('.acc>button').forEach(b=>b.onclick=()=>b.parentElement.classList.toggle('open'));
+})();
 
 /* ===== SEGURIDAD: dispositivo + plataformas en cuadrícula ===== */
 const CK=[['pass','Contraseña fuerte y única'],['tfa','Verificación en 2 pasos'],['rec','Correo/teléfono de recuperación'],['sessions','Cerrar sesiones desconocidas'],['alerts','Alertas de inicio de sesión']];
@@ -855,13 +914,64 @@ async function renderDev(){
     ${devRow(null,'Revisa permisos: ninguna app rara con "accesibilidad" o "mostrar sobre otras apps".')}
     ${devRow(null,'Si el teléfono se comporta raro o saliste de una página insegura, no escribas contraseñas nuevas.')}`;
 }
-renderPlatforms();renderDev();
+/* ===== ALTERNATIVAS DE CÓDIGO ABIERTO (curadas: proyectos serios y reputados) ===== */
+const ALT=[
+ // Contraseñas
+ {cat:'🔑 Gestores de contraseñas',ic:'🛡️',t:'Bitwarden',repl:'LastPass, 1Password, Dashlane',why:'El más popular de código abierto; auditado por terceros, plan gratis muy completo, funciona en todo.',badge:'Auditado',link:'https://bitwarden.com'},
+ {cat:'🔑 Gestores de contraseñas',ic:'🔐',t:'KeePassXC',repl:'gestores en la nube',why:'100% local: tus claves nunca salen de tu equipo. Sin cuenta, sin nube. Ideal para los más celosos.',badge:'Sin nube',link:'https://keepassxc.org'},
+ {cat:'🔑 Gestores de contraseñas',ic:'🧰',t:'Proton Pass',repl:'gestores de pago',why:'De los creadores de Proton Mail; auditado y con alias de correo para no dar tu correo real.',badge:'Auditado',link:'https://proton.me/pass'},
+ // 2FA
+ {cat:'🔢 Verificación en 2 pasos',ic:'🔵',t:'Aegis Authenticator',repl:'Google/Microsoft Authenticator',why:'Android. Guarda tus códigos cifrados y permite respaldo que tú controlas.',badge:'Android',link:'https://getaegis.app'},
+ {cat:'🔢 Verificación en 2 pasos',ic:'🟣',t:'Ente Auth',repl:'Authy',why:'Multiplataforma (Android, iPhone, PC) y de código abierto; respaldo cifrado opcional.',badge:'iOS + Android',link:'https://ente.io/auth'},
+ {cat:'🔢 Verificación en 2 pasos',ic:'🟡',t:'Proton Authenticator',repl:'Authy, Google Authenticator',why:'Gratis, abierto, para iPhone y Android. Se integra con el resto de Proton.',badge:'iOS + Android',link:'https://proton.me/authenticator'},
+ // Mensajería
+ {cat:'💬 Mensajería privada',ic:'💬',t:'Signal',repl:'WhatsApp, Messenger',why:'La referencia en cifrado; sin fines de lucro y auditado. (Pide tu número de teléfono.)',badge:'Auditado',link:'https://signal.org'},
+ {cat:'💬 Mensajería privada',ic:'🟦',t:'SimpleX Chat',repl:'WhatsApp, Telegram',why:'No necesita tu número ni correo: no tienes ni un identificador que robar. Lo más privado.',badge:'Sin teléfono',link:'https://simplex.chat'},
+ {cat:'💬 Mensajería privada',ic:'🛡️',t:'Molly',repl:'WhatsApp',why:'Versión reforzada de Signal para Android (bloqueo extra y más seguridad).',badge:'Android',link:'https://molly.im'},
+ // Correo
+ {cat:'📧 Correo seguro',ic:'🔒',t:'Proton Mail',repl:'Gmail, Outlook',why:'Correo cifrado, con sede en Suiza y auditado. Plan gratis.',badge:'Auditado',link:'https://proton.me/mail'},
+ {cat:'📧 Correo seguro',ic:'🟩',t:'Tuta (Tutanota)',repl:'Gmail, Outlook',why:'Correo y calendario cifrados de extremo a extremo, abierto, con sede en Alemania.',badge:'FOSS',link:'https://tuta.com'},
+ // Navegador
+ {cat:'🌐 Navegadores',ic:'🦊',t:'Firefox',repl:'Chrome, Edge',why:'Abierto y sin rastreo invasivo; con buenos ajustes de privacidad.',badge:'FOSS',link:'https://www.mozilla.org/firefox/'},
+ {cat:'🌐 Navegadores',ic:'🦁',t:'Brave',repl:'Chrome',why:'Bloquea anuncios y rastreadores de serie; basado en Chromium.',badge:'FOSS',link:'https://brave.com'},
+ {cat:'🌐 Navegadores',ic:'🕶️',t:'Mullvad Browser',repl:'Chrome',why:'Hecho con Tor para dejar la menor huella posible; pensado para máxima privacidad.',badge:'Anti-huella',link:'https://mullvad.net/browser'},
+ {cat:'🌐 Navegadores',ic:'🧅',t:'Tor Browser',repl:'navegación anónima',why:'Para navegar de forma anónima a través de la red Tor. El más privado (y más lento).',badge:'Anónimo',link:'https://www.torproject.org'},
+ // VPN
+ {cat:'🛰️ VPN',ic:'🔶',t:'Mullvad VPN',repl:'VPN comerciales',why:'Sin cuenta con tus datos (número aleatorio), auditada y pagas hasta en efectivo. De las más respetadas.',badge:'Auditada',link:'https://mullvad.net'},
+ {cat:'🛰️ VPN',ic:'🟣',t:'Proton VPN',repl:'VPN de pago',why:'Open source y auditada, con un plan gratis real (sin límite de datos).',badge:'Plan gratis',link:'https://protonvpn.com'},
+ // Buscador
+ {cat:'🔎 Buscadores',ic:'🦆',t:'DuckDuckGo',repl:'Google',why:'No te perfila ni guarda tu historial de búsquedas.',badge:'Sin rastreo',link:'https://duckduckgo.com'},
+ {cat:'🔎 Buscadores',ic:'🔍',t:'SearXNG',repl:'Google',why:'Metabuscador abierto que puedes autoalojar; no guarda nada de ti.',badge:'Autoalojable',link:'https://searxng.org'},
+ // Notas
+ {cat:'📝 Notas',ic:'🗒️',t:'Standard Notes',repl:'Google Keep, Notion',why:'Notas cifradas de extremo a extremo, abiertas y auditadas.',badge:'Cifrado',link:'https://standardnotes.com'},
+ {cat:'📝 Notas',ic:'📓',t:'Joplin',repl:'Evernote',why:'Notas y tareas abiertas, con cifrado y sincronización que tú eliges.',badge:'FOSS',link:'https://joplinapp.org'},
+ // Nube y archivos
+ {cat:'☁️ Nube, fotos y archivos',ic:'🗄️',t:'Nextcloud',repl:'Google Drive, Dropbox',why:'Tu propia nube (archivos, fotos, calendario) en un servidor que tú controlas.',badge:'Autoalojable',link:'https://nextcloud.com'},
+ {cat:'☁️ Nube, fotos y archivos',ic:'🔐',t:'Cryptomator',repl:'confiar en la nube',why:'Cifra tus archivos ANTES de subirlos a cualquier nube (Drive, Dropbox…).',badge:'Cifrado',link:'https://cryptomator.org'},
+ {cat:'☁️ Nube, fotos y archivos',ic:'🖼️',t:'Ente Photos',repl:'Google Fotos, iCloud',why:'Copia de tus fotos cifrada de extremo a extremo, abierta y auditada.',badge:'Auditado',link:'https://ente.io'},
+ {cat:'☁️ Nube, fotos y archivos',ic:'🧅',t:'OnionShare',repl:'WeTransfer',why:'Envía archivos de forma anónima y directa por la red Tor, sin intermediarios.',badge:'Anónimo',link:'https://onionshare.org'},
+ // Teléfono / sistema
+ {cat:'📱 Teléfono y tiendas',ic:'🛡️',t:'GrapheneOS',repl:'Android de fábrica',why:'El sistema más seguro para móvil (solo en teléfonos Pixel). Para usuarios avanzados.',badge:'Avanzado',link:'https://grapheneos.org'},
+ {cat:'📱 Teléfono y tiendas',ic:'📲',t:'LineageOS',repl:'Android de fábrica',why:'Android libre, sin apps extra del fabricante, para muchos modelos.',badge:'FOSS',link:'https://lineageos.org'},
+ {cat:'📱 Teléfono y tiendas',ic:'🤖',t:'F-Droid',repl:'tiendas con apps dudosas',why:'Tienda de apps 100% de código abierto para Android; cada app es revisable.',badge:'Android',link:'https://f-droid.org'},
+];
+function renderAlt(){const host=$('#altList');if(!host)return;const order=[],by={};
+  ALT.forEach(a=>{if(!by[a.cat]){by[a.cat]=[];order.push(a.cat);}by[a.cat].push(a);});
+  let html='';order.forEach(c=>{html+=`<div class="msmall" style="margin:14px 2px 6px;color:var(--teal);font-weight:700;font-size:13px">${c}</div>`;
+    html+=by[c].map(a=>`<div class="acc"><button><span><span class="ico">${a.ic}</span> ${a.t}</span><span class="arrow">▾</span></button>
+     <div class="body">${a.badge?`<span class="lenbadge" style="font-size:11px">${a.badge}</span> `:''}<span class="msmall">Reemplaza a: ${a.repl}</span>
+      <div class="lead" style="margin-top:8px">${a.why}</div>
+      <a href="${a.link}" target="_blank" rel="noopener">Ir al sitio oficial ↗</a></div></div>`).join('');});
+  host.innerHTML=html;
+  host.querySelectorAll('.acc>button').forEach(b=>b.onclick=()=>b.parentElement.classList.toggle('open'));
+}
+renderPlatforms();renderDev();renderAlt();
 
 /* ===== AUTO-ACTUALIZACIÓN (mismo sistema que las otras apps Draegis) =====
    La app nativa expone window.DraegisNative (check/install). Lee version.json en GitHub;
    si hay versión nueva, muestra un banner y descarga+verifica+instala el APK nuevo.
    En la web/PWA esto no aplica (se auto-actualiza con el service worker). */
-let _upd=null;
+let _upd=null,_manualUpd=false;
 function updBanner(html){
   let b=document.getElementById('updBanner');
   if(!b){b=document.createElement('div');b.id='updBanner';
@@ -870,9 +980,11 @@ function updBanner(html){
   b.innerHTML=html;
 }
 window.draegisUpdate=function(res){
-  if(!res||res==='ERR')return;
-  try{_upd=JSON.parse(res);}catch(e){return;}
-  if(!_upd||!_upd.url)return;
+  if(res==='ERR'){ if(_manualUpd){_manualUpd=false;toast('No se pudo verificar. Revisa tu conexión.');} return; }
+  if(!res){ if(_manualUpd){_manualUpd=false;toast('✓ Ya tienes la última versión');} return; }
+  try{_upd=JSON.parse(res);}catch(e){ if(_manualUpd){_manualUpd=false;toast('No se pudo verificar.');} return; }
+  if(!_upd||!_upd.url){ if(_manualUpd){_manualUpd=false;toast('✓ Ya tienes la última versión');} return; }
+  _manualUpd=false;
   updBanner(`<b style="color:var(--teal)">Nueva versión ${esc(_upd.versionName||'')}</b>
     <div style="color:var(--muted);margin:4px 0 10px">${esc((_upd.notas||'Mejoras y correcciones.')).slice(0,140)}</div>
     <div class="row"><button class="btn sm" id="updGo">⬇︎ Actualizar</button>
@@ -888,6 +1000,16 @@ window.draegisUpdateState=function(st){
   if(st==='installing')setTimeout(()=>{const e=document.getElementById('updBanner');if(e)e.remove();},4000);
 };
 function draegisCheckUpdate(){ try{ if(window.DraegisNative&&window.DraegisNative.check)window.DraegisNative.check(); }catch(e){} }
+(function(){ const uv=$('#updVer'); if(uv){ let v=''; try{ if(window.DraegisNative&&window.DraegisNative.version) v=window.DraegisNative.version(); }catch(e){} uv.textContent=v?('Versión instalada: '+v):'Draegis · DREAMHELL Software'; }
+  const bu=$('#btnCheckUpd'); if(bu) bu.onclick=()=>{
+    _manualUpd=true; toast('Buscando actualizaciones…');
+    if(window.DraegisNative&&window.DraegisNative.check){ try{window.DraegisNative.check();}catch(e){_manualUpd=false;toast('No se pudo verificar.');} }
+    else { // web / PWA: refresca el service worker y recarga
+      try{ if('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.update())); }catch(e){}
+      setTimeout(()=>{ _manualUpd=false; toast('✓ La versión web ya está al día'); location.reload(true); }, 1200);
+    }
+  };
+})();
 
 /* init */
 regen();

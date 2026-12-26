@@ -1,6 +1,6 @@
 {
-  "name": "Draegis — Seguridad personal",
-  "short_name": "Draegis",
+  "name": "Draegis Security Manager",
+  "short_name": "Draegis Security",
   "description": "Generador y bóveda de contraseñas, verificación en 2 pasos y recuperación de cuentas. 100% local: tus datos nunca salen del dispositivo.",
   "start_url": "./index.html",
   "scope": "./",
