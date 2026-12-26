@@ -619,32 +619,44 @@ $('#twofaList').innerHTML=TWOFA.map(r=>`<div class="acc"><button><span><span cla
 $('#twofaList').querySelectorAll('.acc>button').forEach(b=>b.onclick=()=>b.parentElement.classList.toggle('open'));
 renderSec();
 
-/* ===== AUTO-ACTUALIZACIÓN ===== */
-const APP_VERSION='1.0.0';
-const UPDATE_BASE='https://dreamhell-dotcom.github.io/draegis-seguridad/updates';
-const CapUpd=(Cap&&Cap.Plugins)?Cap.Plugins.CapacitorUpdater:null;
-async function otaCheck(){
-  if(!CapUpd)return;                       // solo en la app nativa (Android/iOS)
-  try{await CapUpd.notifyAppReady();}catch(e){}   // confirma que la versión actual arrancó bien
-  try{
-    const r=await fetch(UPDATE_BASE+'/latest.json?t='+Date.now());
-    if(!r.ok)return;
-    const info=await r.json();
-    const cur=localStorage.getItem('draegis_ota_ver')||APP_VERSION;
-    if(info&&info.version&&info.url&&info.version!==cur){
-      const b=await CapUpd.download({url:info.url,version:info.version});
-      localStorage.setItem('draegis_ota_ver',info.version);
-      await CapUpd.set(b);                  // recarga con la versión nueva
-    }
-  }catch(e){}
+/* ===== AUTO-ACTUALIZACIÓN (mismo sistema que las otras apps Draegis) =====
+   La app nativa expone window.DraegisNative (check/install). Lee version.json en GitHub;
+   si hay versión nueva, muestra un banner y descarga+verifica+instala el APK nuevo.
+   En la web/PWA esto no aplica (se auto-actualiza con el service worker). */
+let _upd=null;
+function updBanner(html){
+  let b=document.getElementById('updBanner');
+  if(!b){b=document.createElement('div');b.id='updBanner';
+    b.style.cssText='position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:55;background:#141120;border:1px solid var(--teal-d);border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px #000a;font-size:13.5px';
+    document.body.appendChild(b);}
+  b.innerHTML=html;
 }
+window.draegisUpdate=function(res){
+  if(!res||res==='ERR')return;
+  try{_upd=JSON.parse(res);}catch(e){return;}
+  if(!_upd||!_upd.url)return;
+  updBanner(`<b style="color:var(--teal)">Nueva versión ${esc(_upd.versionName||'')}</b>
+    <div style="color:var(--muted);margin:4px 0 10px">${esc((_upd.notas||'Mejoras y correcciones.')).slice(0,140)}</div>
+    <div class="row"><button class="btn sm" id="updGo">⬇︎ Actualizar</button>
+    <button class="btn sm ghost" id="updNo">Ahora no</button></div>`);
+  document.getElementById('updNo').onclick=()=>document.getElementById('updBanner').remove();
+  document.getElementById('updGo').onclick=()=>{try{window.DraegisNative.install(_upd.url,_upd.sha256);}catch(e){}};
+};
+window.draegisUpdateState=function(st){
+  const m={downloading:'Descargando actualización…',verifying:'Verificando…',installing:'Abriendo instalador…',
+    need_permission:'Permite "instalar apps desconocidas" y vuelve a tocar Actualizar',
+    error_hash:'Archivo dañado, intenta de nuevo',error_sign:'Firma no válida',error_net:'Sin conexión, intenta luego'};
+  if(document.getElementById('updBanner'))updBanner(`<b style="color:var(--teal)">${esc(m[st]||st)}</b>`);
+  if(st==='installing')setTimeout(()=>{const e=document.getElementById('updBanner');if(e)e.remove();},4000);
+};
+function draegisCheckUpdate(){ try{ if(window.DraegisNative&&window.DraegisNative.check)window.DraegisNative.check(); }catch(e){} }
 
 /* init */
 regen();
 const h=location.hash.replace('#','');
 if(['eval','vault','sec','rec'].includes(h))document.querySelector(`nav button[data-v="${h}"]`).click();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-otaCheck();
+setTimeout(draegisCheckUpdate,1200);
 </script>
 </body>
 </html>
