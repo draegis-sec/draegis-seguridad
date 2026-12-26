@@ -1,7 +1,7 @@
 {
-  "versionCode": 6,
-  "versionName": "1.5",
+  "versionCode": 7,
+  "versionName": "1.6",
   "url": "https://github.com/dreamhell-dotcom/draegis-seguridad/releases/download/v1.0.0/Draegis.apk",
-  "sha256": "e4b329a60cf477ad3a09bffe18c8ac350024b36cbc6fa74b7e162b11d190b2cd",
-  "notas": "Nueva seccion 'Alternativas de codigo abierto' en Seguridad: 28 proyectos libres y confiables (Bitwarden, KeePassXC, Signal, SimpleX, Molly, Proton Mail, Tuta, Aegis, Ente, Mullvad, Tor, Firefox, Brave, GrapheneOS, Nextcloud, Cryptomator, F-Droid y mas), con que reemplazan, por que y enlace oficial. Para cuando no quieras dejar tus datos en las grandes empresas."
+  "sha256": "c06350ba5d47181ca72a896bda71761329fd9d6115d72175ca82271b9da7cc06",
+  "notas": "La app ahora se instala como 'Draegis Security Manager' (asistente de seguridad). Mismas funciones: generador y evaluador pro, boveda cifrada con huella/PIN/contrasena, revision de cuentas, chequeo del dispositivo, 2 pasos por plataforma, +40 guias de recuperacion y alternativas de codigo abierto."
 }
