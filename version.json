@@ -1,7 +1,7 @@
 {
-  "versionCode": 11,
-  "versionName": "1.10",
+  "versionCode": 12,
+  "versionName": "1.11",
   "url": "https://github.com/dreamhell-dotcom/draegis-seguridad/releases/download/v1.0.0/Draegis.apk",
-  "sha256": "d1433de166f899e18ebe9f3f7c5816c4653b3ef5d7a46008968e5db32eb68461",
-  "notas": "Correccion de fondo: los APK anteriores empaquetaban una version vieja de la app. Esta ya incluye TODO: boton Cambiar contrasena/PIN, botones grandes, diagnostico de la huella con respaldo por PIN/patron del telefono, recuperacion ampliada y alternativas de codigo abierto."
+  "sha256": "18e9c7db2cb19c9ab459ec22bc081e39ee76bc91c30dd9b82b0c1d4ff50641b1",
+  "notas": "Al activar la huella/rostro ahora aparece el lector del sistema para que confirmes con el dedo (antes se guardaba en silencio). Mas tiempo de espera para poner el dedo."
 }
