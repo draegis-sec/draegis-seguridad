@@ -201,9 +201,11 @@
       </div>
       <input type="text" id="search" placeholder="🔎 Buscar..." style="margin-bottom:12px" autocapitalize="off">
       <div id="entries"></div>
-      <button class="mini" id="btnBio" style="width:100%;margin-top:6px;padding:10px">👆 Activar huella / rostro</button>
-      <button class="mini" id="btnBackup" style="width:100%;margin-top:6px;padding:10px">⬇︎ Respaldar / Restaurar (archivo cifrado)</button>
-      <label class="chk" style="margin-top:8px"><input type="checkbox" id="antiTheft"><span>🛡️ Antirrobo: borrar la bóveda tras 10 intentos fallidos</span></label>
+      <div style="height:1px;background:#241f36;margin:16px 0 12px"></div>
+      <button class="btn ghost" id="btnBio" style="width:100%;margin-top:10px;padding:14px;font-size:15px">👆 Activar huella / rostro</button>
+      <button class="btn ghost" id="btnChangeKey" style="width:100%;margin-top:10px;padding:14px;font-size:15px">🔑 Cambiar contraseña / PIN</button>
+      <button class="btn ghost" id="btnBackup" style="width:100%;margin-top:10px;padding:14px;font-size:15px">⬇︎ Respaldar / Restaurar (archivo cifrado)</button>
+      <label class="chk" style="margin-top:14px"><input type="checkbox" id="antiTheft"><span>🛡️ Antirrobo: borrar la bóveda tras 10 intentos fallidos</span></label>
     </div>
   </section>
 
@@ -288,6 +290,19 @@
   <input type="file" id="bkFile" accept=".draegis,application/json,.json,.txt">
   <button class="btn sm ghost" id="bkImport" style="margin-top:10px">📥 Restaurar lo pegado</button>
   <button class="btn ghost" id="bkClose" style="margin-top:12px">Cerrar</button>
+</div></div>
+
+<!-- Modal cambiar clave -->
+<div class="modal" id="ckModal"><div class="box">
+  <h3>🔑 Cambiar contraseña / PIN</h3>
+  <p>Elige cómo quieres entrar a la bóveda. Tus contraseñas guardadas se vuelven a cifrar con la nueva clave. Si tienes huella activada, se mantiene.</p>
+  <div class="tabs">
+    <button class="mini ckM" data-ck="pin">🔢 PIN</button>
+    <button class="mini ckM on" data-ck="pwd">🔑 Contraseña</button>
+  </div>
+  <div id="ckBody"></div>
+  <button class="btn" id="ckSave" style="margin-top:14px">Guardar nueva clave</button>
+  <button class="btn ghost" id="ckClose" style="margin-top:10px">Cancelar</button>
 </div></div>
 
 <!-- Modal importar -->
@@ -528,7 +543,7 @@ async function bioEnable(master){
 }
 async function bioUnlock(){
   const c=bioCfg();if(!c)throw new Error('off');
-  if(c.mode==='native'){await withTimeout(NB.verifyIdentity({reason:'Abrir tu bóveda',title:'Draegis Security Manager',subtitle:'Verifica tu identidad',description:''}),60000,'verify-');
+  if(c.mode==='native'){await withTimeout(NB.verifyIdentity({reason:'Abrir tu bóveda',title:'Draegis Security Manager',subtitle:'Verifica tu identidad',description:'',useFallback:true}),60000,'verify-');
     const cr=await NB.getCredentials({server:'draegis.vault'});return cr.password;}
   const prfKey=await bioPrf(unb64(c.credId),unb64(c.salt));
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(c.iv)},prfKey,unb64(c.ct));
@@ -576,13 +591,19 @@ async function renderVault(){
     bb.textContent=bioCfg()?'👆 Huella / rostro: ACTIVADA (tocar para quitar)':'👆 Activar huella / rostro';
     bb.classList.toggle('on',!!bioCfg());
     bb.onclick=async()=>{
-      if(bioCfg()){bioDisable();toast('Biometría desactivada');renderVault();return;}
-      if(!currentMaster){return toast('Abre la bóveda primero y vuelve a intentarlo');}
-      toast('Comprobando huella/rostro…');
-      let ok=false; try{ ok=await bioAvailable(); }catch(e){ ok=false; }
-      if(!ok) return toast('No encuentro huella/rostro. Registra tu huella en Ajustes del teléfono y vuelve a intentarlo.');
-      try{ await withTimeout(bioEnable(currentMaster),15000,'enable-'); toast('✓ Huella/rostro activada'); renderVault(); }
-      catch(e){ const m=(e&&e.message)||''; toast(m.indexOf('timeout')>=0?'La huella no respondió. Intenta otra vez.':(m==='prf-no'?'Este navegador no permite biometría; usa la clave.':('No se pudo activar: '+(m||'error')))); }
+      const say=(t,c)=>{let m=document.getElementById('bioMsg');if(!m){m=document.createElement('div');m.id='bioMsg';m.className='msmall';m.style.marginTop='8px';bb.insertAdjacentElement('afterend',m);}m.style.color=c||'var(--muted)';m.innerHTML=t;};
+      if(bioCfg()){bioDisable();say('Huella/rostro desactivada.');toast('Biometría desactivada');renderVault();return;}
+      if(!currentMaster){return say('Abre la bóveda primero y vuelve a intentarlo.','var(--amber)');}
+      if(!NB && !window.PublicKeyCredential){return say('Este entorno no tiene biometría. Usa la app instalada (APK), no el navegador web.','var(--amber)');}
+      say('Comprobando… (motor: '+(NB?'app nativa':'web')+')');
+      try{
+        let avail;
+        if(NB){avail=await withTimeout(NB.isAvailable({useFallback:true}),6000,'av-');}
+        else{avail={isAvailable:await bioAvailable()};}
+        if(!avail.isAvailable){return say('No disponible'+(avail.errorCode!=null?(' (código '+avail.errorCode+')'):'')+'. Registra una <b>huella</b> o un <b>bloqueo de pantalla (PIN/patrón)</b> en los Ajustes del teléfono y vuelve a intentarlo.','var(--amber)');}
+        await withTimeout(bioEnable(currentMaster),15000,'en-');
+        say('✓ Huella/rostro activada. Ya puedes entrar con ella.','var(--teal)');toast('✓ Activada');setTimeout(renderVault,900);
+      }catch(e){const m=(e&&e.message)||'error';say('No se pudo activar: '+(m.indexOf('timeout')>=0?'no respondió, intenta otra vez.':m),'var(--amber)');}
     };
     return;
   }
@@ -725,6 +746,35 @@ $('#bkDownload').onclick=()=>{const data=$('#bkText').value||backupBlob();
 $('#bkFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{try{restoreBlob(r.result);}catch(x){toast('Archivo no válido o no es un respaldo de Draegis');}};r.readAsText(f);};
 $('#bkImport').onclick=()=>{try{restoreBlob($('#bkText').value);}catch(e){toast('Respaldo no válido');}};
+
+/* cambiar contraseña / PIN de la bóveda (estando dentro) */
+let ckKind='pwd';
+function ckRender(){$('#ckBody').innerHTML = ckKind==='pwd'
+  ? `<label class="lbl">Nueva contraseña</label><input type="password" id="ck1" placeholder="Mínimo 8 caracteres" autocapitalize="off"><label class="lbl">Repítela</label><input type="password" id="ck2" placeholder="Otra vez" autocapitalize="off">`
+  : `<label class="lbl">Nuevo PIN</label><input type="password" inputmode="numeric" id="ck1" placeholder="De 4 a 8 dígitos" maxlength="8"><label class="lbl">Repítelo</label><input type="password" inputmode="numeric" id="ck2" placeholder="Otra vez" maxlength="8">`;}
+$('#btnChangeKey').onclick=()=>{
+  if(!currentMaster)return toast('Abre la bóveda primero');
+  const meta=JSON.parse(localStorage.getItem(VKEY)||'{}');ckKind=meta.kind==='pin'?'pin':'pwd';
+  $$('.ckM').forEach(x=>x.classList.toggle('on',x.dataset.ck===ckKind));ckRender();
+  $('#ckModal').classList.add('on');
+};
+$$('.ckM').forEach(b=>b.onclick=()=>{ckKind=b.dataset.ck;$$('.ckM').forEach(x=>x.classList.toggle('on',x===b));ckRender();});
+$('#ckClose').onclick=()=>$('#ckModal').classList.remove('on');
+$('#ckSave').onclick=async()=>{const a=$('#ck1').value,b=$('#ck2').value;
+  if(ckKind==='pwd'){if(a.length<8)return toast('La contraseña: mínimo 8 caracteres');}
+  else{if(!/^\d{4,8}$/.test(a))return toast('El PIN debe tener de 4 a 8 dígitos');}
+  if(a!==b)return toast('No coinciden');
+  // re-cifrar la bóveda con la nueva clave (nuevo salt) y guardar el tipo
+  const salt=b64(crypto.getRandomValues(new Uint8Array(16)));
+  const key=await deriveKey(a,unb64(salt));
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,ENC.encode(JSON.stringify(vaultData)));
+  localStorage.setItem(VKEY,JSON.stringify({salt,iv:b64(iv),ct:b64(ct),kind:ckKind}));
+  vaultKey=key;currentMaster=a;
+  // si había huella, re-vincularla a la nueva clave; si no y el equipo la tiene, la dejamos como estaba
+  if(bioCfg()){try{bioDisable();await withTimeout(bioEnable(a),15000,'en-');}catch(e){}}
+  $('#ckModal').classList.remove('on');renderVault();toast('✓ Clave actualizada');
+};
 
 /* antirrobo */
 (function(){const at=$('#antiTheft');if(at){at.checked=localStorage.getItem('draegis_wipe')==='1';at.onchange=()=>localStorage.setItem('draegis_wipe',at.checked?'1':'0');}})();
