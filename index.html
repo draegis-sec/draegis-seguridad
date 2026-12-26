@@ -156,6 +156,7 @@
         </div>
         <div class="chk"><input type="checkbox" id="pNum" checked><label for="pNum">Añadir un número</label></div>
         <div class="chk"><input type="checkbox" id="pCap" checked><label for="pCap">Mayúscula inicial</label></div>
+        <div class="chk"><input type="checkbox" id="pMix"><label for="pMix">Alternar MAYÚS/minús al azar (más fuerte)</label></div>
         <div class="chk"><input type="checkbox" id="pSym"><label for="pSym">Añadir un símbolo</label></div>
       </div>
       <div id="pinOpts" style="display:none">
@@ -193,7 +194,7 @@
     <div id="vaultOpen" style="display:none">
       <div class="row" style="margin-bottom:10px">
         <button class="btn sm" id="btnAdd">＋ Agregar</button>
-        <button class="btn sm ghost" id="btnScan">🔍 Escanear</button>
+        <button class="btn sm ghost" id="btnScan">🛡️ Revisar cuentas</button>
         <button class="btn sm ghost" id="btnLock">🔒 Bloquear</button>
       </div>
       <input type="text" id="search" placeholder="🔎 Buscar..." style="margin-bottom:12px" autocapitalize="off">
@@ -249,6 +250,9 @@
   <button class="mini" id="mGen" style="margin-top:8px;padding:8px 12px">🔑 Generar una fuerte</button>
   <label class="lbl">Nota (opcional)</label>
   <textarea id="mNote" placeholder="Ej: PIN, pregunta de seguridad..." style="font-family:inherit;font-size:14px"></textarea>
+  <label class="lbl" style="margin-top:10px">Blindaje de esta cuenta</label>
+  <div class="chk"><input type="checkbox" id="mTfa"><label for="mTfa">Verificación en 2 pasos activada</label></div>
+  <div class="chk"><input type="checkbox" id="mRec"><label for="mRec">Correo/teléfono de recuperación configurado</label></div>
   <div class="row" style="margin-top:14px">
     <button class="btn" id="mSave">Guardar</button>
     <button class="btn ghost" id="mCancel">Cancelar</button>
@@ -257,7 +261,7 @@
 
 <!-- Modal auditoría -->
 <div class="modal" id="scanModal"><div class="box">
-  <h3>🔍 Análisis de tu bóveda</h3>
+  <h3>🛡️ Revisión de seguridad de tus cuentas</h3>
   <div id="scanBody"></div>
   <button class="btn" id="scanClose" style="margin-top:14px">Cerrar</button>
 </div></div>
@@ -312,8 +316,11 @@ function genPw(){
   return out.slice(0,n).join('');
 }
 function genPhrase(){
-  const n=+$('#wcount').value,out=[];
-  for(let i=0;i<n;i++){let w=pick(WORDS);if($('#pCap').checked)w=w[0].toUpperCase()+w.slice(1);out.push(w);}
+  const n=+$('#wcount').value,out=[],mix=$('#pMix').checked,cap=$('#pCap').checked;
+  for(let i=0;i<n;i++){let w=pick(WORDS);
+    if(mix)w=[...w].map(ch=>rand(1)[0]%2?ch.toUpperCase():ch.toLowerCase()).join('');
+    else if(cap)w=w[0].toUpperCase()+w.slice(1);
+    out.push(w);}
   let s=out.join('-');
   if($('#pNum').checked)s+='-'+(rand(1)[0]%90+10);
   if($('#pSym').checked)s+=pick('!@#$&*?'.split(''));
@@ -334,7 +341,7 @@ $('#dcount').oninput=()=>{$('#dVal').textContent=$('#dcount').value;regen();};
 $('#lenMinus').onclick=()=>step('len',-1);$('#lenPlus').onclick=()=>step('len',1);
 $('#wMinus').onclick=()=>step('wcount',-1);$('#wPlus').onclick=()=>step('wcount',1);
 $('#dMinus').onclick=()=>step('dcount',-1);$('#dPlus').onclick=()=>step('dcount',1);
-['oUp','oLow','oNum','oSym','oAmb','pNum','pCap','pSym'].forEach(id=>$('#'+id).onchange=regen);
+['oUp','oLow','oNum','oSym','oAmb','pNum','pCap','pMix','pSym'].forEach(id=>$('#'+id).onchange=regen);
 $('#btnRegen').onclick=regen;
 $('#btnCopyGen').onclick=()=>{const v=$('#genOut').textContent;if(v&&v.length>2&&!v.includes('Elige'))copy(v);};
 $$('.modeBtn').forEach(b=>b.onclick=()=>{
@@ -345,29 +352,80 @@ $$('.modeBtn').forEach(b=>b.onclick=()=>{
   regen();
 });
 
-/* ===== EVALUADOR ===== */
+/* ===== EVALUADOR (nivel pro, riguroso y real) ===== */
+const COMMON_PW=new Set(['password','passwd','pass','123456','1234567','12345678','123456789','1234567890','12345','1234','qwerty','qwertyuiop','qwerty123','111111','000000','123123','abc123','abcd1234','abcdef','a1b2c3','password1','password123','iloveyou','admin','admin123','welcome','monkey','dragon','letmein','login','princess','sunshine','football','michael','superman','batman','trustno1','hello','freedom','whatever','qazwsx','1q2w3e4r','1qaz2wsx','zxcvbn','asdfgh','asdfghjkl','master','shadow','hunter','soccer','starwars','pokemon','contraseña','contrasena','clave','clave123','hola','holahola','holamundo','teamo','tequiero','mivida','amor','amorcito','familia','colombia','bogota','medellin','cali','america','junior','nacional','millonarios','jesus','maria','josemaria','andrea','camila','daniela','sebastian','santiago','usuario','secreto','secreto1','root','toor','test','test123','abc','qwe','qweasd','11111111','00000000']);
+const COMMON_PIN=new Set(['0000','1111','2222','3333','4444','5555','6666','7777','8888','9999','1234','4321','1212','2121','1004','2000','2001','1010','1122','1313','1123','6969','159','147258','123456','654321','111111','000000','121212','112233','123123','789456','159753','147147']);
+const NAMES=['juan','carlos','andres','felipe','miguel','luis','jorge','david','daniel','pedro','pablo','mario','sergio','diego','ricardo','fernando','javier','manuel','antonio','maria','ana','laura','sofia','valentina','isabella','sara','paula','carolina','natalia','juliana','gabriela','mariana','lucia','elena','cristina','alejandro','nicolas','samuel','mateo','emmanuel'];
+const MONTHS=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DICT=new Set([...WORDS,...NAMES,...MONTHS,'amor','vida','casa','gato','perro','futbol','musica','verano','invierno','playa','montana','familia','trabajo','dinero','feliz','suerte','estrella','corazon','mundo','cielo','tierra','agua','noche']);
+function _norm(s){return s.toLowerCase().replace(/[@4]/g,'a').replace(/0/g,'o').replace(/[1!|]/g,'i').replace(/3/g,'e').replace(/[5$]/g,'s').replace(/7/g,'t').replace(/8/g,'b').replace(/9/g,'g');}
+function _seq(s){s=s.toLowerCase();let run=1,max=1;for(let i=1;i<s.length;i++){const d=s.charCodeAt(i)-s.charCodeAt(i-1);if(d===1||d===-1){run++;if(run>max)max=run;}else run=1;}return max;}
+const KROWS=['1234567890','qwertyuiop','asdfghjkl','zxcvbnm','1qaz','2wsx','3edc','qazwsx'];
+function _kb(s){s=s.toLowerCase();for(const r of KROWS){const rr=[...r].reverse().join('');for(let L=4;L<=s.length;L++)for(let i=0;i+L<=s.length;i++){const sub=s.substr(i,L);if(r.includes(sub)||rr.includes(sub))return true;}}return false;}
+function _dictHit(s){const body=_norm(s).replace(/[^a-z]/g,'');if(body.length>=3){if(DICT.has(body))return body.length;for(const w of DICT){if(w.length>=4&&body.includes(w))return w.length;}}return 0;}
+function humanTime(secs){
+  if(secs<1)return'menos de un segundo'; const Y=31536000;
+  if(secs>Y*1e9)return'prácticamente imposible';
+  const u=[['segundo','segundos',1],['minuto','minutos',60],['hora','horas',3600],['día','días',86400],['mes','meses',2592000],['año','años',Y]];
+  let i=0;while(i<u.length-1&&secs>=u[i+1][2])i++;
+  let v=secs/u[i][2];
+  if(u[i][0]==='año'){if(v>=1e6)return Math.round(v/1e6).toLocaleString('es')+' millones de años';v=Math.round(v);return v.toLocaleString('es')+' '+(v===1?'año':'años');}
+  v=v<10?Math.round(v*10)/10:Math.round(v);
+  return v+' '+(v===1?u[i][0]:u[i][1]);
+}
 function evaluate(pw){
-  if(!pw)return{score:0,label:'—',cls:'',time:'',tips:[],entropy:0};
-  let pool=0;
-  if(/[a-z]/.test(pw))pool+=26; if(/[A-Z]/.test(pw))pool+=26;
-  if(/[0-9]/.test(pw))pool+=10; if(/[^a-zA-Z0-9]/.test(pw))pool+=32;
-  let entropy=pw.length*Math.log2(pool||1); const tips=[];
-  if(pw.length<12){tips.push('Hazla más larga: 12–16+ caracteres.');entropy*=0.9;}
-  if(/(.)\1\1/.test(pw)){tips.push('Evita caracteres repetidos (aaa, 111).');entropy-=10;}
-  if(/^[0-9]+$/.test(pw)){tips.push('Solo números es débil; mezcla letras y símbolos.');entropy-=15;}
-  if(/(1234|abcd|qwerty|password|contrase|admin|0000|1111|iloveyou)/i.test(pw)){tips.push('Contiene un patrón muy común.');entropy-=20;}
-  if(!/[A-Z]/.test(pw))tips.push('Añade mayúsculas.');
-  if(!/[0-9]/.test(pw))tips.push('Añade números.');
-  if(!/[^a-zA-Z0-9]/.test(pw))tips.push('Añade símbolos (!@#$).');
-  entropy=Math.max(0,entropy);
-  const secs=Math.pow(2,entropy)/2/1e10; let time;
-  if(secs<1)time='al instante';else if(secs<3600)time='minutos';else if(secs<86400)time='horas';
-  else if(secs<2592000)time='días';else if(secs<31536000)time='meses';else if(secs<31536000*100)time='años';
-  else if(secs<31536000*1e6)time='siglos';else time='prácticamente imposible';
+  if(!pw)return{score:0,label:'—',cls:'',time:'',tips:[],entropy:0,bits:0};
+  const tips=[],digitsOnly=/^[0-9]+$/.test(pw);
+  let pool=0,classes=0;
+  if(/[a-z]/.test(pw)){pool+=26;classes++;}
+  if(/[A-Z]/.test(pw)){pool+=26;classes++;}
+  if(/[0-9]/.test(pw)){pool+=10;classes++;}
+  if(/[^a-zA-Z0-9]/.test(pw)){pool+=33;classes++;}
+  let bits=pw.length*Math.log2(pool||2);
+  if(digitsOnly){
+    bits=pw.length*Math.log2(10);
+    if(COMMON_PIN.has(pw)){bits=Math.min(bits,4);tips.push('Es uno de los PIN más usados del mundo: cámbialo ya.');}
+    if(_seq(pw)>=4){bits-=12;tips.push('Evita secuencias (1234, 9876).');}
+    if(/(.)\1{2,}/.test(pw)){bits-=10;tips.push('Evita dígitos repetidos (1111, 0000).');}
+    if(/^(?:19|20)\d\d$/.test(pw)||/^\d{2}(?:0[1-9]|1[0-2])(?:19|20)\d\d$/.test(pw)){bits-=8;tips.push('Parece una fecha o año: de lo primero que prueban.');}
+    if(pw.length>=4&&pw===[...pw].reverse().join('')){bits-=5;tips.push('Es capicúa (igual al derecho y al revés).');}
+    if(pw.length<6)tips.push('Para tarjetas o banco usa 6 o más dígitos.');
+    else if(pw.length<8)tips.push('Mejor aún: 8+ dígitos si el servicio lo permite.');
+    tips.push('Un PIN solo numérico siempre es más débil que una clave con letras y símbolos.');
+  } else {
+    const nrm=_norm(pw);
+    if(COMMON_PW.has(pw.toLowerCase())||COMMON_PW.has(nrm)){bits=Math.min(bits,10);tips.push('Aparece en listas de contraseñas filtradas: cámbiala.');}
+    const dh=_dictHit(pw);
+    if(dh>=4){bits=Math.min(bits,Math.log2(3000)+(pw.length-dh)*Math.log2(pool||2));tips.push('Se basa en una palabra o nombre común; mezcla palabras no relacionadas.');}
+    if(_seq(pw)>=4){bits-=14;tips.push('Evita secuencias (abcd, 1234).');}
+    if(_kb(pw)){bits-=12;tips.push('Evita patrones del teclado (qwerty, asdf).');}
+    if(/(.)\1{2,}/.test(pw)){bits-=10;tips.push('Evita caracteres repetidos (aaa, 111).');}
+    if(/^(.+?)\1+$/.test(pw)){bits-=12;tips.push('Es un bloque repetido (ej. abcabc).');}
+    if(/(?:19|20)\d\d/.test(pw)){bits-=6;tips.push('Contiene un año: evita fechas.');}
+    if(pw.length<12)tips.push('Hazla más larga: 14–20+ caracteres.');
+    if(classes<=2)tips.push('Mezcla MAYÚS, minús, números y símbolos.');
+    if(!/[A-Z]/.test(pw))tips.push('Añade mayúsculas.');
+    if(!/[^a-zA-Z0-9]/.test(pw))tips.push('Añade símbolos (!@#$%).');
+  }
+  bits=Math.max(0,bits);
+  const secs=Math.pow(2,Math.max(0,bits-1))/1e10; // atacante potente: ~10 000 millones de intentos/seg
   let score,label,cls;
-  if(entropy<35){score=25;label='Débil';cls='r';}else if(entropy<55){score=50;label='Aceptable';cls='a';}
-  else if(entropy<75){score=75;label='Fuerte';cls='g';}else{score=100;label='Excelente';cls='g';}
-  return{score,label,cls,time:'Romperla tomaría: '+time,tips:tips.slice(0,4),entropy};
+  if(bits<28){score=12;label='Muy débil';cls='r';}
+  else if(bits<42){score=30;label='Débil';cls='r';}
+  else if(bits<58){score=55;label='Aceptable';cls='a';}
+  else if(bits<74){score=80;label='Fuerte';cls='g';}
+  else{score=100;label='Excelente';cls='g';}
+  return{score,label,cls,time:'Un atacante potente tardaría: '+humanTime(secs),tips:[...new Set(tips)].slice(0,5),entropy:bits,bits};
+}
+/* Revisión por cuenta: inquebrantable = clave fuerte + única + 2 pasos + recuperación */
+function accountReview(e,counts){
+  const r=evaluate(e.p||''); const strong=r.bits>=58, unique=!!e.p&&(counts[e.p]||1)<=1;
+  const missing=[];
+  if(!e.p)missing.push('guardar la contraseña');
+  else{if(!strong)missing.push('contraseña más fuerte');if(!unique)missing.push('que sea única (no repetida)');}
+  if(!e.tfa)missing.push('activar verificación en 2 pasos');
+  if(!e.rec)missing.push('correo/teléfono de recuperación');
+  return{r,strong,unique,tfa:!!e.tfa,rec:!!e.rec,missing,inq:missing.length===0};
 }
 $('#evalIn').oninput=e=>{
   const r=evaluate(e.target.value),bar=$('#evalBar');
@@ -451,10 +509,12 @@ function lockVault(){vaultKey=null;vaultData=[];currentMaster=null;clearTimeout(
 ['click','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,resetLock,true));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&vaultKey){clearTimeout(lockTimer);lockTimer=setTimeout(lockVault,30000);}});
 
-function entryHTML(e,i){
-  const r=evaluate(e.p); const pill=r.cls==='r'?'<span class="pill r">débil</span>':r.cls==='a'?'<span class="pill a">media</span>':'<span class="pill g">fuerte</span>';
+function entryHTML(e,i,counts){
+  const rev=accountReview(e,counts||{}); const r=rev.r;
+  const pill=r.cls==='r'?'<span class="pill r">débil</span>':r.cls==='a'?'<span class="pill a">media</span>':'<span class="pill g">fuerte</span>';
+  const shield=rev.inq?'<span class="pill g">🛡️ inquebrantable</span>':`<span class="pill a">⚠ ${rev.missing.length} por mejorar</span>`;
   return `<div class="entry">
-    <div class="top"><span class="svc">${esc(e.s)}${pill}</span>
+    <div class="top"><span class="svc">${esc(e.s)}${pill}${shield}</span>
       <span style="flex:0 0 auto"><button class="mini" data-edit="${i}">✎</button> <button class="mini red" data-del="${i}">🗑</button></span></div>
     ${e.u?`<div class="usr">${esc(e.u)} <button class="mini" data-cu="${i}" style="padding:2px 7px">copiar</button></div>`:''}
     <div class="pw"><span data-pwtext="${i}" style="filter:blur(5px)">${esc(e.p)}</span>
@@ -466,10 +526,11 @@ async function renderVault(){
   if(vaultKey){
     locked.style.display='none';open.style.display='block';resetLock();
     const q=($('#search').value||'').toLowerCase();
+    const counts={};vaultData.forEach(e=>counts[e.p]=(counts[e.p]||0)+1);
     const list=vaultData.map((e,i)=>({e,i})).filter(({e})=>!q||(e.s+' '+e.u).toLowerCase().includes(q));
     const box=$('#entries');
     if(!vaultData.length){box.innerHTML='<div class="sub" style="text-align:center;padding:20px 0">Aún no tienes contraseñas. Toca <b>＋ Agregar</b>.</div>';return;}
-    box.innerHTML=list.length?list.map(({e,i})=>entryHTML(e,i)).join(''):'<div class="sub" style="text-align:center;padding:14px 0">Sin resultados.</div>';
+    box.innerHTML=list.length?list.map(({e,i})=>entryHTML(e,i,counts)).join(''):'<div class="sub" style="text-align:center;padding:14px 0">Sin resultados.</div>';
     box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const k=+b.dataset.del;if(window.__del!==k){window.__del=k;b.textContent='¿seguro?';setTimeout(()=>{b.textContent='🗑';window.__del=-1;},2500);}else{vaultData.splice(k,1);saveVault().then(renderVault);}});
     box.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>{const s=box.querySelector(`[data-pwtext="${b.dataset.rev}"]`);const on=s.style.filter!=='none';s.style.filter=on?'none':'blur(5px)';b.textContent=on?'ocultar':'ver';});
     box.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copy(vaultData[+b.dataset.cp].p));
@@ -521,36 +582,46 @@ $('#search').oninput=renderVault;
 let editIdx=-1;
 function openModal(i){editIdx=(typeof i==='number')?i:-1;
   $('#mTitle').textContent=editIdx>=0?'Editar contraseña':'Agregar contraseña';
-  const e=editIdx>=0?vaultData[editIdx]:{s:'',u:'',p:'',n:''};
+  const e=editIdx>=0?vaultData[editIdx]:{s:'',u:'',p:'',n:'',tfa:false,rec:false};
   $('#mSvc').value=e.s||'';$('#mUsr').value=e.u||'';$('#mPw').value=e.p||'';$('#mNote').value=e.n||'';
+  $('#mTfa').checked=!!e.tfa;$('#mRec').checked=!!e.rec;
   $('#modal').classList.add('on');}
 $('#btnAdd').onclick=()=>openModal();
 $('#btnLock').onclick=lockVault;
 $('#mCancel').onclick=()=>$('#modal').classList.remove('on');
 $('#mGen').onclick=()=>{$('#mPw').value=genPw()|| (regen(),$('#genOut').textContent);toast('Generada');};
 $('#mSave').onclick=async()=>{const s=$('#mSvc').value.trim();if(!s)return toast('Pon el nombre del servicio');
-  const obj={s,u:$('#mUsr').value.trim(),p:$('#mPw').value,n:$('#mNote').value.trim()};
+  const obj={s,u:$('#mUsr').value.trim(),p:$('#mPw').value,n:$('#mNote').value.trim(),tfa:$('#mTfa').checked,rec:$('#mRec').checked};
   if(editIdx>=0)vaultData[editIdx]=obj;else vaultData.push(obj);
   await saveVault();$('#modal').classList.remove('on');renderVault();toast('Guardado ✓');};
 /* escanear / auditoría */
 $('#btnScan').onclick=()=>{
   const n=vaultData.length;
-  if(!n){$('#scanBody').innerHTML='<p>Tu bóveda está vacía. Agrega contraseñas para analizarlas.</p>';$('#scanModal').classList.add('on');return;}
-  let weak=[],reused=[],short=[]; const counts={};
-  vaultData.forEach(e=>counts[e.p]=(counts[e.p]||0)+1);
-  vaultData.forEach(e=>{const r=evaluate(e.p);if(r.cls==='r')weak.push(e.s);if(e.p.length<12)short.push(e.s);if(counts[e.p]>1)reused.push(e.s);});
-  reused=[...new Set(reused)];
-  const scores=vaultData.map(e=>evaluate(e.p).score);
-  let health=Math.round(scores.reduce((a,b)=>a+b,0)/n);
-  health-=reused.length*8; health=Math.max(0,Math.min(100,health));
-  const col=health<50?'var(--red)':health<75?'var(--amber)':'var(--teal)';
+  if(!n){$('#scanBody').innerHTML='<p>Tu bóveda está vacía. Agrega tus cuentas para revisarlas.</p>';$('#scanModal').classList.add('on');return;}
+  const counts={};vaultData.forEach(e=>counts[e.p]=(counts[e.p]||0)+1);
+  const revs=vaultData.map(e=>accountReview(e,counts));
+  const inq=revs.filter(r=>r.inq).length;
+  const weak=vaultData.filter((e,i)=>revs[i].r.cls==='r').map(e=>e.s);
+  const reused=[...new Set(vaultData.filter(e=>e.p&&counts[e.p]>1).map(e=>e.s))];
+  const noTfa=vaultData.filter(e=>!e.tfa).map(e=>e.s);
+  const noRec=vaultData.filter(e=>!e.rec).map(e=>e.s);
+  const blind=Math.round(inq/n*100);
+  let health=Math.round(revs.map(r=>r.r.score).reduce((a,b)=>a+b,0)/n)-reused.length*8;
+  health=Math.max(0,Math.min(100,health));
+  const col=blind<50?'var(--red)':blind<80?'var(--amber)':'var(--teal)';
+  const col2=health<50?'var(--red)':health<75?'var(--amber)':'var(--teal)';
   const sec=(t,arr,c)=>arr.length?`<div class="warn" style="border-left-color:${c}"><b>${t} (${arr.length}):</b> ${arr.map(esc).join(', ')}</div>`:'';
-  $('#scanBody').innerHTML=`<div class="score"><div class="big" style="color:${col}">${health}</div><div class="lab">Salud de tu bóveda / 100</div></div>
-    <p style="text-align:center">${n} contraseña(s) analizada(s). Nada se envió a ningún lado.</p>
-    ${sec('🔴 Débiles — cámbialas',weak,'var(--red)')}
-    ${sec('🔁 Repetidas — usa una distinta en cada sitio',reused,'var(--red)')}
-    ${sec('📏 Cortas (menos de 12)',short,'var(--amber)')}
-    ${weak.length||reused.length||short.length?'':'<div class="ok">👏 ¡Excelente! No se encontraron problemas.</div>'}`;
+  const todo=vaultData.map((e,i)=>revs[i].inq?'':`<div class="warn" style="border-left-color:var(--amber)"><b>${esc(e.s)}:</b> falta ${revs[i].missing.join(', ')}.</div>`).join('');
+  $('#scanBody').innerHTML=`<div class="score"><div class="big" style="color:${col}">${blind}%</div><div class="lab">Blindaje de tus cuentas</div></div>
+    <p style="text-align:center"><b>${inq}</b> de <b>${n}</b> a nivel <b>inquebrantable</b> 🛡️<br><span class="msmall">(contraseña fuerte y única + 2 pasos + recuperación)</span></p>
+    <div class="score" style="padding:2px 0"><div class="big" style="font-size:28px;color:${col2}">${health}</div><div class="lab">Salud de contraseñas / 100</div></div>
+    ${sec('🔴 Contraseñas débiles',weak,'var(--red)')}
+    ${sec('🔁 Repetidas (usa una distinta en cada sitio)',reused,'var(--red)')}
+    ${sec('🔐 Sin verificación en 2 pasos',noTfa,'var(--amber)')}
+    ${sec('↩️ Sin correo/teléfono de recuperación',noRec,'var(--amber)')}
+    ${todo?`<h4 style="margin:14px 2px 4px;font-size:14px">Para dejarlas inquebrantables:</h4>${todo}`:''}
+    ${inq===n?'<div class="ok">🏆 ¡Todas tus cuentas están a nivel inquebrantable!</div>':''}
+    <p class="msmall" style="text-align:center;margin-top:10px">Todo se analizó aquí mismo. Nada se envió a ningún servidor.</p>`;
   $('#scanModal').classList.add('on');
 };
 $('#scanClose').onclick=()=>$('#scanModal').classList.remove('on');
