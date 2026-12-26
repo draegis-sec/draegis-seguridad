@@ -1,7 +1,7 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3",
+  "versionCode": 5,
+  "versionName": "1.4",
   "url": "https://github.com/dreamhell-dotcom/draegis-seguridad/releases/download/v1.0.0/Draegis.apk",
-  "sha256": "b96185874aaa4eead605f31e639381fb35ca877a6d3c133ed1028b05c1bb79e1",
-  "notas": "Nuevo boton Buscar actualizaciones en Seguridad (comprueba al instante y te dice si ya estas al dia). Asistente de recuperacion mucho mas completo: primeros pasos si te hackearon y guias paso a paso para correo (Gmail, Outlook, Yahoo, Apple), redes (Facebook, Instagram, TikTok, X, Snapchat, LinkedIn, Pinterest), mensajeria (WhatsApp, Telegram, Discord), compras y pagos (Amazon, Mercado Libre, PayPal), banco y dinero (banca, Nequi, DaviPlata, Binance) y entretenimiento (Netflix, Spotify, Steam), con enlaces oficiales."
+  "sha256": "f252e690b81fce91296612e43ef26079116ff8c3406012177bd39b86b5f384d3",
+  "notas": "Asistente de recuperacion aun mas completo: ahora 41 guias en 8 categorias. Agregados Proton Mail, Threads, Twitch, Reddit, Signal, AliExpress/Shein/Temu, Google Pay/Apple Pay, Coinbase y una seccion de Bancos de Colombia (Bancolombia, Davivienda, BBVA, Banco de Bogota, Nu, Lulo Bank, Scotiabank Colpatria y otras entidades)."
 }
