@@ -1,7 +1,7 @@
 {
-  "versionCode": 13,
-  "versionName": "1.12",
+  "versionCode": 14,
+  "versionName": "1.13",
   "url": "https://github.com/dreamhell-dotcom/draegis-seguridad/releases/download/v1.0.0/Draegis.apk",
-  "sha256": "161f6a2313e3794fb92274c3dd678e7d0848042b22c9bd486e33dba7fff81fc7",
-  "notas": "Arreglo de fondo de la huella (plugin via registerPlugin). Al abrir la boveda pide la huella enseguida; si falla, usa PIN/contrasena. Boton para restablecer la boveda desde dentro. Guardado rapido desde el generador."
+  "sha256": "c8f1b1638bf9b06c0bd5ffad45df0a36cfa73e91ea0f8ee7fa43ad5dbbbe2baa",
+  "notas": "Huella/rostro rehecha con codigo nativo propio (BiometricPrompt + almacenamiento cifrado del sistema), ya no depende de plugins. Al activar sale el lector de verdad; al abrir la boveda pide la huella enseguida; si falla, PIN/contrasena. Borrar la boveda ahora pide confirmacion con casilla."
 }
