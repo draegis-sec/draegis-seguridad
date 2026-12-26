@@ -1,7 +1,7 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1",
+  "versionCode": 3,
+  "versionName": "1.2",
   "url": "https://github.com/dreamhell-dotcom/draegis-seguridad/releases/download/v1.0.0/Draegis.apk",
-  "sha256": "77f24010c3462c51b2b9d03a4d84d7691e65e347b3fa8afca9701ecd61a722d4",
-  "notas": "Evaluador de seguridad nivel pro: mide de verdad (entropia, diccionario, secuencias, teclado y fechas) y da el tiempo real de crackeo. PIN de tarjetas/banco con el mismo rigor. Frases con mayusculas/minusculas alternadas. Nueva Revision de cuentas: te dice que tan inquebrantables estan (clave fuerte y unica + 2 pasos + recuperacion)."
+  "sha256": "9ed2abe7167deb517b0b12c7cc0ea6ed0c6a76605ae5c2f319a3ec3b0c213f85",
+  "notas": "Boveda mas facil: entra con huella/rostro, PIN o contrasena (lo eliges al crearla). Guarda claves directo desde el generador. Importa tus contrasenas de Google o iCloud (archivo .csv, procesado en tu telefono). Antirrobo: bloqueo por intentos y borrado opcional. Respaldo cifrado y firmado. Nueva Seguridad: chequeo del dispositivo (Android) y cuadricula de 2 pasos para todas tus plataformas (bancos, compras, redes, juegos)."
 }
