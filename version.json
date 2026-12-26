@@ -1,7 +1,7 @@
 {
-  "versionCode": 15,
-  "versionName": "1.14",
+  "versionCode": 16,
+  "versionName": "1.15",
   "url": "https://github.com/dreamhell-dotcom/draegis-seguridad/releases/download/v1.0.0/Draegis.apk",
-  "sha256": "02e76b6beff79ddb1431ca1ed4ce1ee051a5b883d99a9f52258b40c409bd4b28",
-  "notas": "Al crear la boveda, si la huella no se activa la app ahora dice exactamente por que (ej: no tienes huella registrada en el telefono). Mejoras de la huella nativa."
+  "sha256": "23d2bc1f00d4d6420627dae6385165b76fbc547dcce657019e2e932219336c4a",
+  "notas": "Numero de version visible en la pantalla Boveda para confirmar que la instalacion entro."
 }
