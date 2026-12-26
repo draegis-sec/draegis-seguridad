@@ -1,7 +1,7 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
+  "versionCode": 6,
+  "versionName": "1.5",
   "url": "https://github.com/dreamhell-dotcom/draegis-seguridad/releases/download/v1.0.0/Draegis.apk",
-  "sha256": "f252e690b81fce91296612e43ef26079116ff8c3406012177bd39b86b5f384d3",
-  "notas": "Asistente de recuperacion aun mas completo: ahora 41 guias en 8 categorias. Agregados Proton Mail, Threads, Twitch, Reddit, Signal, AliExpress/Shein/Temu, Google Pay/Apple Pay, Coinbase y una seccion de Bancos de Colombia (Bancolombia, Davivienda, BBVA, Banco de Bogota, Nu, Lulo Bank, Scotiabank Colpatria y otras entidades)."
+  "sha256": "e4b329a60cf477ad3a09bffe18c8ac350024b36cbc6fa74b7e162b11d190b2cd",
+  "notas": "Nueva seccion 'Alternativas de codigo abierto' en Seguridad: 28 proyectos libres y confiables (Bitwarden, KeePassXC, Signal, SimpleX, Molly, Proton Mail, Tuta, Aegis, Ente, Mullvad, Tor, Firefox, Brave, GrapheneOS, Nextcloud, Cryptomator, F-Droid y mas), con que reemplazan, por que y enlace oficial. Para cuando no quieras dejar tus datos en las grandes empresas."
 }
