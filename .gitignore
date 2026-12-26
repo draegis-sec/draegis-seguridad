@@ -1,0 +1,6 @@
+twa/
+android/
+node_modules/
+*.keystore
+*.jks
+.gradle/

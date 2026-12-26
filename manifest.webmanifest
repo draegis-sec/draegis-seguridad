@@ -1,0 +1,17 @@
+{
+  "name": "Draegis — Seguridad personal",
+  "short_name": "Draegis",
+  "description": "Generador y bóveda de contraseñas, verificación en 2 pasos y recuperación de cuentas. 100% local: tus datos nunca salen del dispositivo.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d0b14",
+  "theme_color": "#0d0b14",
+  "lang": "es",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

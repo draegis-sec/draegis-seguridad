@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Draegis — Contraseñas y Recuperación</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="description" content="Gestor de contraseñas y recuperación de cuentas de Draegis. 100% local: tus datos nunca salen del dispositivo.">
+<meta name="theme-color" content="#0d0b14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Draegis">
+<style>
+  :root{
+    --bg:#0d0b14; --bg2:#141120; --card:#16131f; --line:#2b2640;
+    --ink:#e9e6f2; --muted:#a79fc4; --teal:#34d399; --teal-d:#0a8e86;
+    --purple:#a855f7; --red:#f87171; --amber:#fbbf24; --blue:#38bdf8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg);color:var(--ink);font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;line-height:1.5}
+  body{max-width:680px;margin:0 auto;padding:0 0 calc(94px + env(safe-area-inset-bottom));min-height:100vh}
+  a{color:var(--teal)}
+  header{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;position:sticky;top:0;z-index:20;
+    background:linear-gradient(180deg,#141120,#141120f2);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+  header img{width:40px;height:40px;border-radius:50%;object-fit:cover;filter:drop-shadow(0 0 10px #38bdf8aa)}
+  header .t b{font-size:16px;font-weight:800;letter-spacing:.5px;display:block}
+  header .t span{font-size:11.5px;color:var(--muted);letter-spacing:2px;text-transform:uppercase}
+  .guard{display:flex;align-items:center;gap:7px;margin-left:auto;background:#0c2a24;border:1px solid #124f44;
+    color:#8ef0da;font-size:10.5px;font-weight:700;padding:5px 10px;border-radius:99px;text-align:right;line-height:1.2}
+  main{padding:18px}
+  .view{display:none;animation:fade .25s}
+  .view.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h2{font-size:21px;font-weight:800;margin-bottom:4px}
+  .sub{color:var(--muted);font-size:13.5px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+  label.lbl{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.5px}
+  input[type=text],input[type=password],input[type=number],textarea,select{
+    width:100%;background:#0f0d18;border:1px solid var(--line);border-radius:10px;color:var(--ink);
+    padding:12px 13px;font-size:15px;font-family:inherit}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--teal)}
+  textarea{resize:vertical;min-height:60px;font-family:monospace;font-size:12.5px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;
+    background:var(--teal);color:#06231f;border:none;border-radius:11px;padding:13px;font-size:15px;font-weight:800;cursor:pointer}
+  .btn:active{transform:scale(.99)}
+  .btn.ghost{background:transparent;color:var(--teal);border:1px solid var(--teal-d)}
+  .btn.sm{width:auto;padding:9px 14px;font-size:13.5px;border-radius:9px}
+  .btn.red{background:transparent;color:var(--red);border:1px solid #5b2a2f}
+  .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+  .pwout{font-family:'Consolas','SF Mono',monospace;font-size:21px;word-break:break-all;background:#0f0d18;
+    border:1px dashed #3a3458;border-radius:12px;padding:16px;min-height:58px;display:flex;align-items:center;letter-spacing:.5px}
+  .genmeter{height:6px;background:#221e33;border-radius:99px;overflow:hidden;margin-top:10px}
+  .genmeter i{display:block;height:100%;width:0;border-radius:99px;transition:.3s}
+  .chk{display:flex;align-items:center;gap:10px;padding:10px 0;font-size:15px;border-bottom:1px solid #221e33}
+  .chk:last-child{border-bottom:none}
+  .chk input{width:20px;height:20px;accent-color:var(--teal);flex:0 0 auto}
+  .sliderrow{display:flex;align-items:center;gap:10px}
+  input[type=range]{flex:1;accent-color:var(--teal);min-width:0}
+  .stepbtn{flex:0 0 auto;width:42px;height:42px;background:#221e33;border:1px solid var(--line);color:var(--ink);border-radius:10px;font-size:23px;font-weight:800;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center}
+  .stepbtn:active{transform:scale(.94);background:#2d2745}
+  .lenbadge{font-weight:800;font-size:18px;min-width:30px;text-align:center;color:var(--teal)}
+  .tabs{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .tabs .mini{padding:9px 13px}
+  .meter{height:10px;background:#221e33;border-radius:99px;overflow:hidden;margin:10px 0 6px}
+  .meter i{display:block;height:100%;width:0;border-radius:99px;transition:.3s}
+  .mlabel{font-weight:800;font-size:15px}.msmall{font-size:12.5px;color:var(--muted)}
+  ul.tips{margin:8px 0 0 2px;padding:0;list-style:none}
+  ul.tips li{font-size:13px;color:var(--muted);padding:3px 0 3px 18px;position:relative}
+  ul.tips li::before{content:"•";position:absolute;left:4px;color:var(--amber)}
+  .entry{background:#0f0d18;border:1px solid var(--line);border-radius:12px;padding:12px 13px;margin-bottom:10px}
+  .entry .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .entry .svc{font-weight:800;font-size:15.5px}
+  .entry .usr{font-size:13px;color:var(--muted);word-break:break-all;margin-top:2px}
+  .entry .pw{font-family:monospace;font-size:15px;background:#161322;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:8px;word-break:break-all;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .entry .note{font-size:12.5px;color:var(--muted);margin-top:6px;white-space:pre-wrap}
+  .mini{background:#221e33;border:none;color:var(--ink);border-radius:7px;padding:6px 9px;font-size:12px;font-weight:700;cursor:pointer}
+  .mini.on{background:var(--teal);color:#06231f}
+  .mini.red{color:var(--red)}
+  .warn{background:#2a1e0a;border:1px solid #5c4410;border-left:4px solid var(--amber);border-radius:10px;padding:11px 13px;font-size:13px;color:#f3d9a0;margin-bottom:12px}
+  .ok{background:#0c2a24;border:1px solid #124f44;border-left:4px solid var(--teal);border-radius:10px;padding:11px 13px;font-size:13px;color:#aef0e2;margin-bottom:12px}
+  .pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px}
+  .pill.g{background:#0c2a24;color:var(--teal)} .pill.a{background:#2a1e0a;color:var(--amber)} .pill.r{background:#2a1013;color:var(--red)}
+  .acc{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+  .acc>button{width:100%;text-align:left;background:none;border:none;color:var(--ink);padding:15px 16px;font-size:15.5px;font-weight:700;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .acc .ico{font-size:20px}
+  .acc .body{display:none;padding:0 16px 16px;font-size:14px;color:#d4cfe6}
+  .acc.open .body{display:block}
+  .acc .body ol{margin:6px 0 10px 18px}.acc .body li{margin:6px 0}
+  .acc .body .lead{color:var(--muted);font-size:13px;margin-bottom:8px}
+  .acc .arrow{transition:.2s;color:var(--muted)}.acc.open .arrow{transform:rotate(180deg)}
+  .score{text-align:center;padding:10px 0}
+  .score .big{font-size:46px;font-weight:900;line-height:1}
+  .score .lab{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  nav{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;max-width:680px;margin:0 auto;
+    background:#100d1b;border-top:1px solid var(--line);padding:6px 4px env(safe-area-inset-bottom)}
+  nav button{flex:1;background:none;border:none;color:var(--muted);font-size:10.5px;font-weight:700;padding:8px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav button .ni{font-size:21px;line-height:1}
+  nav button.on{color:var(--teal)}
+  .toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--teal);color:#06231f;font-weight:800;font-size:13.5px;padding:10px 18px;border-radius:99px;z-index:50;transition:.25s;pointer-events:none;max-width:90%;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .foot{text-align:center;color:#6b6385;font-size:11px;padding:18px 10px 4px}
+  .modal{position:fixed;inset:0;background:#0009;z-index:60;display:none;align-items:center;justify-content:center;padding:20px}
+  .modal.on{display:flex}
+  .modal .box{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:440px;width:100%;max-height:90vh;overflow:auto}
+  .modal h3{font-size:17px;margin-bottom:8px}
+  .modal p{font-size:13.5px;color:var(--muted);margin-bottom:14px}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.webp" alt="Draegis">
+  <div class="t"><b>Draegis</b><span>Seguridad personal</span></div>
+  <div class="guard">🔒 100% local<br>nada sale de aquí</div>
+</header>
+
+<main>
+  <!-- GENERADOR -->
+  <section class="view on" id="v-gen">
+    <h2>Generador</h2>
+    <div class="sub">Crea claves imposibles de adivinar. Cópialas y úsalas.</div>
+    <div class="card">
+      <div class="pwout" id="genOut">—</div>
+      <div class="genmeter"><i id="genBar"></i></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="btnCopyGen">📋 Copiar</button>
+        <button class="btn ghost" id="btnRegen">↻ Otra</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="tabs">
+        <button class="mini modeBtn on" data-mode="pw">Contraseña</button>
+        <button class="mini modeBtn" data-mode="phrase">Frase</button>
+        <button class="mini modeBtn" data-mode="pin">PIN</button>
+      </div>
+      <div id="pwOpts">
+        <label class="lbl">Longitud: <span id="lenVal" class="lenbadge">18</span></label>
+        <div class="sliderrow">
+          <button type="button" class="stepbtn" id="lenMinus">−</button>
+          <input type="range" id="len" min="8" max="64" value="18">
+          <button type="button" class="stepbtn" id="lenPlus">+</button>
+        </div>
+        <div class="chk"><input type="checkbox" id="oUp" checked><label for="oUp">Mayúsculas (A-Z)</label></div>
+        <div class="chk"><input type="checkbox" id="oLow" checked><label for="oLow">Minúsculas (a-z)</label></div>
+        <div class="chk"><input type="checkbox" id="oNum" checked><label for="oNum">Números (0-9)</label></div>
+        <div class="chk"><input type="checkbox" id="oSym" checked><label for="oSym">Símbolos (!@#$)</label></div>
+        <div class="chk"><input type="checkbox" id="oAmb" checked><label for="oAmb">Evitar caracteres confusos (l, 1, O, 0)</label></div>
+      </div>
+      <div id="phraseOpts" style="display:none">
+        <label class="lbl">Palabras: <span id="wVal" class="lenbadge">5</span></label>
+        <div class="sliderrow">
+          <button type="button" class="stepbtn" id="wMinus">−</button>
+          <input type="range" id="wcount" min="3" max="10" value="5">
+          <button type="button" class="stepbtn" id="wPlus">+</button>
+        </div>
+        <div class="chk"><input type="checkbox" id="pNum" checked><label for="pNum">Añadir un número</label></div>
+        <div class="chk"><input type="checkbox" id="pCap" checked><label for="pCap">Mayúscula inicial</label></div>
+        <div class="chk"><input type="checkbox" id="pSym"><label for="pSym">Añadir un símbolo</label></div>
+      </div>
+      <div id="pinOpts" style="display:none">
+        <label class="lbl">Dígitos: <span id="dVal" class="lenbadge">6</span></label>
+        <div class="sliderrow">
+          <button type="button" class="stepbtn" id="dMinus">−</button>
+          <input type="range" id="dcount" min="4" max="12" value="6">
+          <button type="button" class="stepbtn" id="dPlus">+</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EVALUADOR -->
+  <section class="view" id="v-eval">
+    <h2>¿Qué tan segura es?</h2>
+    <div class="sub">Escribe una contraseña y mide su fuerza. No se guarda ni se envía.</div>
+    <div class="card">
+      <label class="lbl">Tu contraseña</label>
+      <input type="text" id="evalIn" placeholder="Escribe aquí..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div class="meter"><i id="evalBar"></i></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <span class="mlabel" id="evalLabel">—</span>
+        <span class="msmall" id="evalTime"></span>
+      </div>
+      <ul class="tips" id="evalTips"></ul>
+    </div>
+  </section>
+
+  <!-- BOVEDA -->
+  <section class="view" id="v-vault">
+    <h2>Bóveda</h2>
+    <div class="sub">Tus contraseñas, cifradas y SOLO en este dispositivo.</div>
+    <div id="vaultLocked"></div>
+    <div id="vaultOpen" style="display:none">
+      <div class="row" style="margin-bottom:10px">
+        <button class="btn sm" id="btnAdd">＋ Agregar</button>
+        <button class="btn sm ghost" id="btnScan">🔍 Escanear</button>
+        <button class="btn sm ghost" id="btnLock">🔒 Bloquear</button>
+      </div>
+      <input type="text" id="search" placeholder="🔎 Buscar..." style="margin-bottom:12px" autocapitalize="off">
+      <div id="entries"></div>
+      <button class="mini" id="btnBackup" style="width:100%;margin-top:6px;padding:10px">⬇︎ Respaldar / Restaurar (sin servidor)</button>
+    </div>
+  </section>
+
+  <!-- SEGURIDAD -->
+  <section class="view" id="v-sec">
+    <h2>Asistente de seguridad</h2>
+    <div class="sub">Blinda tus cuentas paso a paso. Tú abres cada página oficial y haces el cambio; la app te guía y lleva el control.</div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b>Tu progreso</b><span id="secPct" class="lenbadge">0%</span></div>
+      <div class="meter"><i id="secBar"></i></div>
+      <div id="secCheck"></div>
+    </div>
+    <h3 style="font-size:16px;margin:16px 2px 6px">🔐 Activar la verificación en 2 pasos</h3>
+    <div class="sub" style="margin-bottom:12px">El candado extra: aunque roben tu contraseña, nadie entra sin el código. Toca cada servicio, abre su página oficial y actívalo.</div>
+    <div id="twofaList"></div>
+    <div class="ok" style="margin-top:4px">💡 Consejo: después de activar el 2 pasos, vuelve a la <b>Bóveda</b> y toca <b>Escanear</b> para ver si te queda alguna contraseña débil o repetida.</div>
+  </section>
+
+  <!-- RECUPERAR -->
+  <section class="view" id="v-rec">
+    <h2>Recuperar cuenta robada</h2>
+    <div class="sub">Asistente paso a paso para recuperar una cuenta hackeada o sin acceso.</div>
+    <div class="warn">⚠️ Actúa rápido: cambia primero la contraseña del <b>correo</b> asociado; es la llave de casi todo. Activa la <b>verificación en dos pasos</b> al recuperarla.</div>
+    <div id="recList"></div>
+  </section>
+</main>
+
+<nav>
+  <button class="on" data-v="gen"><span class="ni">🔑</span>Generar</button>
+  <button data-v="eval"><span class="ni">🛡️</span>Evaluar</button>
+  <button data-v="vault"><span class="ni">🗄️</span>Bóveda</button>
+  <button data-v="sec"><span class="ni">🔐</span>Seguridad</button>
+  <button data-v="rec"><span class="ni">🆘</span>Recuperar</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<!-- Modal agregar/editar -->
+<div class="modal" id="modal"><div class="box">
+  <h3 id="mTitle">Agregar contraseña</h3>
+  <label class="lbl">Servicio / sitio</label>
+  <input type="text" id="mSvc" placeholder="Ej: Gmail, WhatsApp, Banco">
+  <label class="lbl">Usuario / correo</label>
+  <input type="text" id="mUsr" placeholder="tucorreo@ejemplo.com" autocapitalize="off">
+  <label class="lbl">Contraseña</label>
+  <input type="text" id="mPw" placeholder="Contraseña" autocapitalize="off">
+  <button class="mini" id="mGen" style="margin-top:8px;padding:8px 12px">🔑 Generar una fuerte</button>
+  <label class="lbl">Nota (opcional)</label>
+  <textarea id="mNote" placeholder="Ej: PIN, pregunta de seguridad..." style="font-family:inherit;font-size:14px"></textarea>
+  <div class="row" style="margin-top:14px">
+    <button class="btn" id="mSave">Guardar</button>
+    <button class="btn ghost" id="mCancel">Cancelar</button>
+  </div>
+</div></div>
+
+<!-- Modal auditoría -->
+<div class="modal" id="scanModal"><div class="box">
+  <h3>🔍 Análisis de tu bóveda</h3>
+  <div id="scanBody"></div>
+  <button class="btn" id="scanClose" style="margin-top:14px">Cerrar</button>
+</div></div>
+
+<!-- Modal backup -->
+<div class="modal" id="bkModal"><div class="box">
+  <h3>Respaldo sin servidor</h3>
+  <p>Copia este código cifrado y guárdalo en un lugar seguro (otro teléfono, un papel, tu correo). Para restaurar en otro dispositivo, pégalo aquí y ábrelo con tu contraseña maestra. <b>Nada se sube a internet.</b></p>
+  <label class="lbl">Tu respaldo cifrado</label>
+  <textarea id="bkText" rows="5"></textarea>
+  <div class="row" style="margin-top:12px">
+    <button class="btn sm" id="bkCopy">📋 Copiar</button>
+    <button class="btn sm ghost" id="bkImport">📥 Restaurar lo pegado</button>
+  </div>
+  <button class="btn ghost" id="bkClose" style="margin-top:12px">Cerrar</button>
+</div></div>
+
+<div class="foot">DRAEGIS · Seguridad personal · Tus datos se cifran y quedan solo en este dispositivo.</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
+async function copy(txt){try{await navigator.clipboard.writeText(txt);toast('Copiado ✓');}catch(e){toast('No se pudo copiar');}}
+const rand=n=>{const a=new Uint32Array(n);crypto.getRandomValues(a);return a;};
+function pick(arr){const r=new Uint32Array(1);crypto.getRandomValues(r);return arr[r[0]%arr.length];}
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* nav */
+$$('nav button').forEach(b=>b.onclick=()=>{
+  const v=b.dataset.v;
+  $$('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  location.hash=v; if(v==='vault')renderVault();
+});
+addEventListener('hashchange',()=>{const h=location.hash.replace('#','');const b=document.querySelector(`nav button[data-v="${h}"]`);if(b&&!b.classList.contains('on'))b.click();});
+
+/* ===== GENERADOR ===== */
+const FULL={up:'ABCDEFGHIJKLMNOPQRSTUVWXYZ',low:'abcdefghijklmnopqrstuvwxyz',num:'0123456789',sym:'!@#$%&*?-_=+.'};
+const SAFE={up:'ABCDEFGHJKLMNPQRSTUVWXYZ',low:'abcdefghijkmnpqrstuvwxyz',num:'23456789',sym:'!@#$%&*?-_=+'};
+const WORDS=['tigre','rio','monte','sol','luna','nube','fuego','hierro','roble','lobo','aguila','perla','bosque','trueno','piedra','viento','cobre','acero','dragon','halcon','zorro','oso','puma','cuervo','faro','ancla','vela','proa','marea','coral','duna','selva','pino','cedro','sauce','olivo','trigo','maiz','miel','cera','humo','chispa','brasa','llama','rayo','granizo','escudo','lanza','flecha','arco','muro','torre','puente','llave','clave','capa','yelmo','guante','jinete','sendero','vereda','cumbre','valle','risco','cueva','cascada','laguna','isla','meseta','cañon','colina','jungla','helecho','musgo','raiz','tronco','rama','flor','fruto','semilla','savia','corteza','brote','espina','junco','caña','palma','naranjo','limon','nogal','castaño','relampago','tormenta','niebla','rocio','escarcha','ambar','jade','onix','rubi','zafiro','cuarzo','granito','marmol','basalto','lava','ceniza','carbon','diamante','platino','bronce','estaño','zinc','titanio'];
+let mode='pw';
+function genPw(){
+  const S=$('#oAmb').checked?SAFE:FULL; let pool='',req=[];
+  if($('#oUp').checked){pool+=S.up;req.push(S.up);}
+  if($('#oLow').checked){pool+=S.low;req.push(S.low);}
+  if($('#oNum').checked){pool+=S.num;req.push(S.num);}
+  if($('#oSym').checked){pool+=S.sym;req.push(S.sym);}
+  if(!pool)return'';
+  const n=+$('#len').value; let out=req.map(s=>pick(s.split('')));
+  while(out.length<n)out.push(pick(pool.split('')));
+  for(let i=out.length-1;i>0;i--){const j=rand(1)[0]%(i+1);[out[i],out[j]]=[out[j],out[i]];}
+  return out.slice(0,n).join('');
+}
+function genPhrase(){
+  const n=+$('#wcount').value,out=[];
+  for(let i=0;i<n;i++){let w=pick(WORDS);if($('#pCap').checked)w=w[0].toUpperCase()+w.slice(1);out.push(w);}
+  let s=out.join('-');
+  if($('#pNum').checked)s+='-'+(rand(1)[0]%90+10);
+  if($('#pSym').checked)s+=pick('!@#$&*?'.split(''));
+  return s;
+}
+function genPin(){const n=+$('#dcount').value;let s='';for(let i=0;i<n;i++)s+=rand(1)[0]%10;return s;}
+function regen(){
+  let v = mode==='pw'?genPw():mode==='phrase'?genPhrase():genPin();
+  $('#genOut').textContent=v||'Elige al menos una opción';
+  const r=evaluate(v||''),bar=$('#genBar');
+  bar.style.width=r.score+'%';
+  bar.style.background=r.cls==='r'?'var(--red)':r.cls==='a'?'var(--amber)':'var(--teal)';
+}
+function step(id,d){const el=$('#'+id);const v=Math.min(+el.max,Math.max(+el.min,+el.value+d));if(v!=+el.value){el.value=v;el.dispatchEvent(new Event('input'));}}
+$('#len').oninput=()=>{$('#lenVal').textContent=$('#len').value;regen();};
+$('#wcount').oninput=()=>{$('#wVal').textContent=$('#wcount').value;regen();};
+$('#dcount').oninput=()=>{$('#dVal').textContent=$('#dcount').value;regen();};
+$('#lenMinus').onclick=()=>step('len',-1);$('#lenPlus').onclick=()=>step('len',1);
+$('#wMinus').onclick=()=>step('wcount',-1);$('#wPlus').onclick=()=>step('wcount',1);
+$('#dMinus').onclick=()=>step('dcount',-1);$('#dPlus').onclick=()=>step('dcount',1);
+['oUp','oLow','oNum','oSym','oAmb','pNum','pCap','pSym'].forEach(id=>$('#'+id).onchange=regen);
+$('#btnRegen').onclick=regen;
+$('#btnCopyGen').onclick=()=>{const v=$('#genOut').textContent;if(v&&v.length>2&&!v.includes('Elige'))copy(v);};
+$$('.modeBtn').forEach(b=>b.onclick=()=>{
+  mode=b.dataset.mode;$$('.modeBtn').forEach(x=>x.classList.toggle('on',x===b));
+  $('#pwOpts').style.display=mode==='pw'?'block':'none';
+  $('#phraseOpts').style.display=mode==='phrase'?'block':'none';
+  $('#pinOpts').style.display=mode==='pin'?'block':'none';
+  regen();
+});
+
+/* ===== EVALUADOR ===== */
+function evaluate(pw){
+  if(!pw)return{score:0,label:'—',cls:'',time:'',tips:[],entropy:0};
+  let pool=0;
+  if(/[a-z]/.test(pw))pool+=26; if(/[A-Z]/.test(pw))pool+=26;
+  if(/[0-9]/.test(pw))pool+=10; if(/[^a-zA-Z0-9]/.test(pw))pool+=32;
+  let entropy=pw.length*Math.log2(pool||1); const tips=[];
+  if(pw.length<12){tips.push('Hazla más larga: 12–16+ caracteres.');entropy*=0.9;}
+  if(/(.)\1\1/.test(pw)){tips.push('Evita caracteres repetidos (aaa, 111).');entropy-=10;}
+  if(/^[0-9]+$/.test(pw)){tips.push('Solo números es débil; mezcla letras y símbolos.');entropy-=15;}
+  if(/(1234|abcd|qwerty|password|contrase|admin|0000|1111|iloveyou)/i.test(pw)){tips.push('Contiene un patrón muy común.');entropy-=20;}
+  if(!/[A-Z]/.test(pw))tips.push('Añade mayúsculas.');
+  if(!/[0-9]/.test(pw))tips.push('Añade números.');
+  if(!/[^a-zA-Z0-9]/.test(pw))tips.push('Añade símbolos (!@#$).');
+  entropy=Math.max(0,entropy);
+  const secs=Math.pow(2,entropy)/2/1e10; let time;
+  if(secs<1)time='al instante';else if(secs<3600)time='minutos';else if(secs<86400)time='horas';
+  else if(secs<2592000)time='días';else if(secs<31536000)time='meses';else if(secs<31536000*100)time='años';
+  else if(secs<31536000*1e6)time='siglos';else time='prácticamente imposible';
+  let score,label,cls;
+  if(entropy<35){score=25;label='Débil';cls='r';}else if(entropy<55){score=50;label='Aceptable';cls='a';}
+  else if(entropy<75){score=75;label='Fuerte';cls='g';}else{score=100;label='Excelente';cls='g';}
+  return{score,label,cls,time:'Romperla tomaría: '+time,tips:tips.slice(0,4),entropy};
+}
+$('#evalIn').oninput=e=>{
+  const r=evaluate(e.target.value),bar=$('#evalBar');
+  bar.style.width=r.score+'%';
+  bar.style.background=r.cls==='r'?'var(--red)':r.cls==='a'?'var(--amber)':'var(--teal)';
+  $('#evalLabel').textContent=r.label;
+  $('#evalLabel').style.color=r.cls==='r'?'var(--red)':r.cls==='a'?'var(--amber)':'var(--teal)';
+  $('#evalTime').textContent=r.time;
+  $('#evalTips').innerHTML=r.tips.map(t=>`<li>${t}</li>`).join('');
+};
+
+/* ===== BÓVEDA ===== */
+const VKEY='draegis_vault_v1';
+let vaultKey=null, vaultData=[], lockTimer=null;
+const ENC=new TextEncoder(),DEC=new TextDecoder();
+const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function deriveKey(pw,salt){
+  const base=await crypto.subtle.importKey('raw',ENC.encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function saveVault(){
+  const meta=JSON.parse(localStorage.getItem(VKEY));
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},vaultKey,ENC.encode(JSON.stringify(vaultData)));
+  localStorage.setItem(VKEY,JSON.stringify({salt:meta.salt,iv:b64(iv),ct:b64(ct)}));
+}
+function resetLock(){if(!vaultKey)return;clearTimeout(lockTimer);lockTimer=setTimeout(()=>{lockVault();toast('Bóveda bloqueada por inactividad');},180000);}
+function lockVault(){vaultKey=null;vaultData=[];clearTimeout(lockTimer);renderVault();}
+['click','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,resetLock,true));
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&vaultKey){clearTimeout(lockTimer);lockTimer=setTimeout(lockVault,30000);}});
+
+function entryHTML(e,i){
+  const r=evaluate(e.p); const pill=r.cls==='r'?'<span class="pill r">débil</span>':r.cls==='a'?'<span class="pill a">media</span>':'<span class="pill g">fuerte</span>';
+  return `<div class="entry">
+    <div class="top"><span class="svc">${esc(e.s)}${pill}</span>
+      <span style="flex:0 0 auto"><button class="mini" data-edit="${i}">✎</button> <button class="mini red" data-del="${i}">🗑</button></span></div>
+    ${e.u?`<div class="usr">${esc(e.u)} <button class="mini" data-cu="${i}" style="padding:2px 7px">copiar</button></div>`:''}
+    <div class="pw"><span data-pwtext="${i}" style="filter:blur(5px)">${esc(e.p)}</span>
+      <span style="flex:0 0 auto"><button class="mini" data-rev="${i}">ver</button> <button class="mini" data-cp="${i}">copiar</button></span></div>
+    ${e.n?`<div class="note">${esc(e.n)}</div>`:''}</div>`;
+}
+async function renderVault(){
+  const locked=$('#vaultLocked'),open=$('#vaultOpen'),stored=localStorage.getItem(VKEY);
+  if(vaultKey){
+    locked.style.display='none';open.style.display='block';resetLock();
+    const q=($('#search').value||'').toLowerCase();
+    const list=vaultData.map((e,i)=>({e,i})).filter(({e})=>!q||(e.s+' '+e.u).toLowerCase().includes(q));
+    const box=$('#entries');
+    if(!vaultData.length){box.innerHTML='<div class="sub" style="text-align:center;padding:20px 0">Aún no tienes contraseñas. Toca <b>＋ Agregar</b>.</div>';return;}
+    box.innerHTML=list.length?list.map(({e,i})=>entryHTML(e,i)).join(''):'<div class="sub" style="text-align:center;padding:14px 0">Sin resultados.</div>';
+    box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const k=+b.dataset.del;if(window.__del!==k){window.__del=k;b.textContent='¿seguro?';setTimeout(()=>{b.textContent='🗑';window.__del=-1;},2500);}else{vaultData.splice(k,1);saveVault().then(renderVault);}});
+    box.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>{const s=box.querySelector(`[data-pwtext="${b.dataset.rev}"]`);const on=s.style.filter!=='none';s.style.filter=on?'none':'blur(5px)';b.textContent=on?'ocultar':'ver';});
+    box.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copy(vaultData[+b.dataset.cp].p));
+    box.querySelectorAll('[data-cu]').forEach(b=>b.onclick=()=>copy(vaultData[+b.dataset.cu].u));
+    box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openModal(+b.dataset.edit));
+    return;
+  }
+  open.style.display='none';locked.style.display='block';
+  if(!stored){
+    locked.innerHTML=`<div class="ok">Crea una <b>contraseña maestra</b>. Con ella se cifra todo. <b>Si la olvidas, no hay forma de recuperar tus datos</b> (ni nosotros podemos: nunca salen de aquí).</div>
+      <div class="card"><label class="lbl">Nueva contraseña maestra</label><input type="password" id="mp1" placeholder="Mínimo 8 caracteres">
+      <label class="lbl">Repítela</label><input type="password" id="mp2" placeholder="Otra vez">
+      <button class="btn" id="mpCreate" style="margin-top:14px">Crear bóveda</button></div>`;
+    $('#mpCreate').onclick=async()=>{const a=$('#mp1').value,b=$('#mp2').value;
+      if(a.length<8)return toast('Mínimo 8 caracteres'); if(a!==b)return toast('No coinciden');
+      const salt=b64(crypto.getRandomValues(new Uint8Array(16)));
+      localStorage.setItem(VKEY,JSON.stringify({salt,iv:'',ct:''}));
+      vaultKey=await deriveKey(a,unb64(salt));vaultData=[];await saveVault();renderVault();toast('Bóveda creada ✓');};
+  }else{
+    locked.innerHTML=`<div class="card"><label class="lbl">Contraseña maestra</label><input type="password" id="mpIn" placeholder="Tu contraseña maestra">
+      <button class="btn" id="mpOpen" style="margin-top:14px">🔓 Abrir bóveda</button>
+      <button class="mini" id="mpRestore" style="width:100%;margin-top:12px;padding:9px">📥 Restaurar desde un respaldo</button>
+      <button class="mini red" id="mpReset" style="width:100%;margin-top:8px;padding:9px">Olvidé mi contraseña (borrar bóveda)</button></div>`;
+    $('#mpOpen').onclick=unlock;$('#mpIn').onkeydown=e=>{if(e.key==='Enter')unlock();};
+    $('#mpRestore').onclick=()=>openBackup(true);
+    $('#mpReset').onclick=()=>{const b=$('#mpReset');if(b.textContent.includes('Olvidé')){b.textContent='Toca otra vez para BORRAR todo';setTimeout(()=>{if($('#mpReset'))$('#mpReset').textContent='Olvidé mi contraseña (borrar bóveda)';},3000);}else{localStorage.removeItem(VKEY);renderVault();toast('Bóveda borrada');}};
+  }
+}
+async function unlock(){
+  const pw=$('#mpIn').value,meta=JSON.parse(localStorage.getItem(VKEY));
+  try{const key=await deriveKey(pw,unb64(meta.salt));
+    if(meta.ct){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(meta.iv)},key,unb64(meta.ct));vaultData=JSON.parse(DEC.decode(pt));}else vaultData=[];
+    vaultKey=key;renderVault();toast('Abierta ✓');
+  }catch(e){toast('Contraseña incorrecta');}
+}
+$('#search').oninput=renderVault;
+/* modal entry */
+let editIdx=-1;
+function openModal(i){editIdx=(typeof i==='number')?i:-1;
+  $('#mTitle').textContent=editIdx>=0?'Editar contraseña':'Agregar contraseña';
+  const e=editIdx>=0?vaultData[editIdx]:{s:'',u:'',p:'',n:''};
+  $('#mSvc').value=e.s||'';$('#mUsr').value=e.u||'';$('#mPw').value=e.p||'';$('#mNote').value=e.n||'';
+  $('#modal').classList.add('on');}
+$('#btnAdd').onclick=()=>openModal();
+$('#btnLock').onclick=lockVault;
+$('#mCancel').onclick=()=>$('#modal').classList.remove('on');
+$('#mGen').onclick=()=>{$('#mPw').value=genPw()|| (regen(),$('#genOut').textContent);toast('Generada');};
+$('#mSave').onclick=async()=>{const s=$('#mSvc').value.trim();if(!s)return toast('Pon el nombre del servicio');
+  const obj={s,u:$('#mUsr').value.trim(),p:$('#mPw').value,n:$('#mNote').value.trim()};
+  if(editIdx>=0)vaultData[editIdx]=obj;else vaultData.push(obj);
+  await saveVault();$('#modal').classList.remove('on');renderVault();toast('Guardado ✓');};
+/* escanear / auditoría */
+$('#btnScan').onclick=()=>{
+  const n=vaultData.length;
+  if(!n){$('#scanBody').innerHTML='<p>Tu bóveda está vacía. Agrega contraseñas para analizarlas.</p>';$('#scanModal').classList.add('on');return;}
+  let weak=[],reused=[],short=[]; const counts={};
+  vaultData.forEach(e=>counts[e.p]=(counts[e.p]||0)+1);
+  vaultData.forEach(e=>{const r=evaluate(e.p);if(r.cls==='r')weak.push(e.s);if(e.p.length<12)short.push(e.s);if(counts[e.p]>1)reused.push(e.s);});
+  reused=[...new Set(reused)];
+  const scores=vaultData.map(e=>evaluate(e.p).score);
+  let health=Math.round(scores.reduce((a,b)=>a+b,0)/n);
+  health-=reused.length*8; health=Math.max(0,Math.min(100,health));
+  const col=health<50?'var(--red)':health<75?'var(--amber)':'var(--teal)';
+  const sec=(t,arr,c)=>arr.length?`<div class="warn" style="border-left-color:${c}"><b>${t} (${arr.length}):</b> ${arr.map(esc).join(', ')}</div>`:'';
+  $('#scanBody').innerHTML=`<div class="score"><div class="big" style="color:${col}">${health}</div><div class="lab">Salud de tu bóveda / 100</div></div>
+    <p style="text-align:center">${n} contraseña(s) analizada(s). Nada se envió a ningún lado.</p>
+    ${sec('🔴 Débiles — cámbialas',weak,'var(--red)')}
+    ${sec('🔁 Repetidas — usa una distinta en cada sitio',reused,'var(--red)')}
+    ${sec('📏 Cortas (menos de 12)',short,'var(--amber)')}
+    ${weak.length||reused.length||short.length?'':'<div class="ok">👏 ¡Excelente! No se encontraron problemas.</div>'}`;
+  $('#scanModal').classList.add('on');
+};
+$('#scanClose').onclick=()=>$('#scanModal').classList.remove('on');
+/* backup */
+function openBackup(restoreOnly){
+  $('#bkText').value = restoreOnly?'':(localStorage.getItem(VKEY)||'');
+  $('#bkText').placeholder = restoreOnly?'Pega aquí tu respaldo cifrado...':'';
+  $('#bkModal').classList.add('on');
+}
+$('#btnBackup').onclick=()=>openBackup(false);
+$('#bkClose').onclick=()=>$('#bkModal').classList.remove('on');
+$('#bkCopy').onclick=()=>copy($('#bkText').value);
+$('#bkImport').onclick=()=>{try{const o=JSON.parse($('#bkText').value.trim());if(!o.salt)throw 0;
+  localStorage.setItem(VKEY,JSON.stringify({salt:o.salt,iv:o.iv||'',ct:o.ct||''}));
+  $('#bkModal').classList.remove('on');vaultKey=null;renderVault();toast('Respaldo cargado. Ábrelo con tu maestra.');
+}catch(e){toast('Respaldo no válido');}};
+
+/* ===== RECUPERAR ===== */
+const REC=[
+ {ic:'💬',t:'WhatsApp',lead:'Si te robaron el WhatsApp o clonaron tu número:',steps:['Abre WhatsApp, ingresa tu número y pon el código de 6 dígitos que llega por SMS.','Si hay verificación en dos pasos y no la sabes, espera los días que indica la app o escribe a soporte.','Al entrar: Ajustes › Dispositivos vinculados › cerrar todas las sesiones.','Activa Ajustes › Cuenta › Verificación en dos pasos con un PIN tuyo.','Avisa a tus contactos que no manden dinero: los estafadores les escriben.'],link:'https://faq.whatsapp.com/1131652977079567'},
+ {ic:'📧',t:'Gmail / Google',lead:'El correo es la llave maestra: recupéralo primero.',steps:['Entra a la recuperación oficial de Google y responde las preguntas (última contraseña, teléfono, correo alterno).','Hazlo desde un dispositivo y lugar que ya hayas usado antes.','Cambia la contraseña y revisa Seguridad › Tus dispositivos; cierra los desconocidos.','Activa la Verificación en 2 pasos.','Revisa filtros y reenvíos en Gmail: suelen dejar reglas para espiarte.'],link:'https://accounts.google.com/signin/recovery'},
+ {ic:'📨',t:'Outlook / Hotmail',lead:'Cuentas @hotmail, @outlook, @live:',steps:['Entra a la recuperación oficial de Microsoft e ingresa tu correo.','Si no llega el código, usa el formulario de recuperación con el máximo de datos.','Cambia la contraseña y revisa Seguridad › Actividad de inicio de sesión.','Activa la verificación en dos pasos.'],link:'https://account.live.com/acsr'},
+ {ic:'📘',t:'Facebook',lead:'Cuenta hackeada o sin acceso:',steps:['Ve a facebook.com/hacked y sigue "Mi cuenta está comprometida".','Si cambiaron tu correo, revierte desde el enlace que llegó al correo original.','Cambia la contraseña y cierra sesiones extrañas en Seguridad.','Activa la autenticación en dos pasos.','Si no entras, sube una identificación en el formulario.'],link:'https://www.facebook.com/hacked'},
+ {ic:'📷',t:'Instagram',lead:'Cuenta robada o sin acceso:',steps:['En el inicio toca "¿Olvidaste tu contraseña?" y pide el enlace.','Si cambiaron tus datos, usa "Mi cuenta fue hackeada"; piden un video selfie.','Cambia la contraseña y revisa la actividad de inicio de sesión.','Activa la autenticación en dos pasos.'],link:'https://www.instagram.com/hacked'},
+ {ic:'🏦',t:'Banco / dinero',lead:'Si crees que entraron a tu banca o billetera:',steps:['Llama YA a la línea oficial del banco (reverso de la tarjeta) y bloquea accesos y tarjetas.','No uses enlaces de correos/SMS; entra escribiendo tú la dirección o por la app.','Cambia la contraseña de la banca y del correo asociado.','Revisa y reporta movimientos no reconocidos; pide constancia.','Activa alertas y verificación en dos pasos.'],link:''}
+];
+$('#recList').innerHTML=REC.map(r=>`<div class="acc"><button><span><span class="ico">${r.ic}</span> ${r.t}</span><span class="arrow">▾</span></button>
+  <div class="body"><div class="lead">${r.lead}</div><ol>${r.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
+  ${r.link?`<a href="${r.link}" target="_blank" rel="noopener">Abrir página oficial ↗</a>`:'<span class="msmall">Usa el teléfono/app oficial de tu banco.</span>'}</div></div>`).join('');
+$('#recList').querySelectorAll('.acc>button').forEach(b=>b.onclick=()=>b.parentElement.classList.toggle('open'));
+
+/* ===== SEGURIDAD ===== */
+const SKEY='draegis_sec_v1';
+const CHECKS=[
+ 'Cambié las contraseñas débiles o repetidas',
+ 'Activé la verificación en 2 pasos en mi correo',
+ 'Activé la verificación en 2 pasos en mis redes sociales',
+ 'Revisé y cerré sesiones o dispositivos desconocidos',
+ 'Guardé mis contraseñas importantes en la Bóveda',
+ 'Anoté mis códigos de respaldo en un lugar seguro',
+ 'Revisé que mi correo y teléfono de recuperación estén al día'
+];
+function getSec(){try{return JSON.parse(localStorage.getItem(SKEY))||{};}catch(e){return{};}}
+function renderSec(){
+ const st=getSec();
+ $('#secCheck').innerHTML=CHECKS.map((c,i)=>`<label class="chk"><input type="checkbox" data-sc="${i}" ${st[i]?'checked':''}><span>${c}</span></label>`).join('');
+ $('#secCheck').querySelectorAll('[data-sc]').forEach(b=>b.onchange=()=>{const s=getSec();s[b.dataset.sc]=b.checked;localStorage.setItem(SKEY,JSON.stringify(s));renderSec();});
+ const done=CHECKS.filter((_,i)=>st[i]).length,pct=Math.round(done/CHECKS.length*100);
+ $('#secPct').textContent=pct+'%';$('#secBar').style.width=pct+'%';
+ $('#secBar').style.background=pct<50?'var(--amber)':'var(--teal)';
+ $('#secPct').style.color=pct<50?'var(--amber)':'var(--teal)';
+}
+const TWOFA=[
+ {ic:'📧',t:'Gmail / Google',link:'https://myaccount.google.com/signinoptions/twosv',steps:['Inicia sesión y toca "Comenzar".','Añade tu teléfono y confirma el código.','Guarda los códigos de respaldo.']},
+ {ic:'📨',t:'Outlook / Microsoft',link:'https://account.microsoft.com/security',steps:['Entra a "Seguridad" › "Verificación en dos pasos".','Actívala y elige cómo recibir el código.','Guarda los códigos de recuperación.']},
+ {ic:'💬',t:'WhatsApp',link:'',steps:['Abre WhatsApp › Ajustes › Cuenta.','Toca "Verificación en dos pasos" › Activar.','Crea un PIN de 6 dígitos y pon un correo de respaldo.']},
+ {ic:'📘',t:'Facebook',link:'https://www.facebook.com/security/2fac/settings/',steps:['Elige "App de autenticación" (más seguro) o SMS.','Confirma el código.','Guarda los códigos de recuperación.']},
+ {ic:'📷',t:'Instagram',link:'https://www.instagram.com/accounts/two_factor_authentication/',steps:['Elige app de autenticación o SMS.','Confirma el código.','Guarda los códigos de respaldo.']},
+ {ic:'🍎',t:'Apple ID / iPhone',link:'https://appleid.apple.com/account/manage',steps:['Entra en "Inicio de sesión y seguridad".','Activa la autenticación de doble factor.','Verifica tus números de confianza.']},
+ {ic:'🛒',t:'Amazon',link:'https://www.amazon.com/a/settings/approval',steps:['Entra a "Verificación en dos pasos" › Comenzar.','Añade tu teléfono o una app de códigos.','Confirma el código.']},
+ {ic:'🏦',t:'Banco / billetera',link:'',steps:['Entra a tu app o banca oficial (escribe tú la dirección).','Activa el "token", "clave dinámica" o verificación en 2 pasos.','Activa las alertas de movimientos y de inicio de sesión.']}
+];
+$('#twofaList').innerHTML=TWOFA.map(r=>`<div class="acc"><button><span><span class="ico">${r.ic}</span> ${r.t}</span><span class="arrow">▾</span></button>
+  <div class="body"><ol>${r.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
+  ${r.link?`<a href="${r.link}" target="_blank" rel="noopener">Abrir página oficial ↗</a>`:'<span class="msmall">Se hace dentro de la app oficial.</span>'}</div></div>`).join('');
+$('#twofaList').querySelectorAll('.acc>button').forEach(b=>b.onclick=()=>b.parentElement.classList.toggle('open'));
+renderSec();
+
+/* init */
+regen();
+const h=location.hash.replace('#','');
+if(['eval','vault','sec','rec'].includes(h))document.querySelector(`nav button[data-v="${h}"]`).click();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
