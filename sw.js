@@ -1,5 +1,5 @@
-/* Draegis — service worker: cachea la app para que funcione sin internet */
-const CACHE = 'draegis-v1';
+/* Draegis — service worker: auto-actualiza (busca lo último) y funciona sin internet */
+const CACHE = 'draegis-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -17,13 +17,15 @@ self.addEventListener('activate', e => {
       .then(() => self.clients.claim())
   );
 });
+/* Network-first: si hay internet, siempre trae la versión más nueva (auto-actualiza);
+   si no hay internet, usa la copia guardada. */
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+    fetch(e.request).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
       return res;
-    }).catch(() => caches.match('./index.html')))
+    }).catch(() => caches.match(e.request).then(hit => hit || caches.match('./index.html')))
   );
 });

@@ -198,6 +198,7 @@
       </div>
       <input type="text" id="search" placeholder="🔎 Buscar..." style="margin-bottom:12px" autocapitalize="off">
       <div id="entries"></div>
+      <button class="mini" id="btnBio" style="width:100%;margin-top:6px;padding:10px">👆 Activar huella / rostro</button>
       <button class="mini" id="btnBackup" style="width:100%;margin-top:6px;padding:10px">⬇︎ Respaldar / Restaurar (sin servidor)</button>
     </div>
   </section>
@@ -380,7 +381,7 @@ $('#evalIn').oninput=e=>{
 
 /* ===== BÓVEDA ===== */
 const VKEY='draegis_vault_v1';
-let vaultKey=null, vaultData=[], lockTimer=null;
+let vaultKey=null, vaultData=[], lockTimer=null, currentMaster=null;
 const ENC=new TextEncoder(),DEC=new TextDecoder();
 const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -394,8 +395,59 @@ async function saveVault(){
   const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},vaultKey,ENC.encode(JSON.stringify(vaultData)));
   localStorage.setItem(VKEY,JSON.stringify({salt:meta.salt,iv:b64(iv),ct:b64(ct)}));
 }
+/* ----- Biometría (huella / rostro) ----- */
+const Cap=window.Capacitor||null;
+const NB=(Cap&&Cap.Plugins)?Cap.Plugins.NativeBiometric:null;
+const BKEY='draegis_bio_v1';
+const rpId=location.hostname||'localhost';
+function bioCfg(){try{return JSON.parse(localStorage.getItem(BKEY));}catch(e){return null;}}
+async function bioAvailable(){
+  if(NB){try{const r=await NB.isAvailable();return !!r.isAvailable;}catch(e){return false;}}
+  if(window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable){
+    try{return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();}catch(e){return false;}}
+  return false;
+}
+async function bioPrf(credId,salt){
+  const challenge=crypto.getRandomValues(new Uint8Array(32));
+  const a=await navigator.credentials.get({publicKey:{challenge,rpId,allowCredentials:[{type:'public-key',id:credId}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+  const r=a.getClientExtensionResults();
+  if(!r||!r.prf||!r.prf.results||!r.prf.results.first)throw new Error('prf-no');
+  return crypto.subtle.importKey('raw',new Uint8Array(r.prf.results.first),{name:'AES-GCM'},false,['encrypt','decrypt']);
+}
+async function bioEnable(master){
+  if(NB){const av=await NB.isAvailable().catch(()=>({isAvailable:false}));if(!av.isAvailable)throw new Error('no-bio');
+    await NB.setCredentials({username:'draegis',password:master,server:'draegis.vault'});
+    localStorage.setItem(BKEY,JSON.stringify({mode:'native'}));return;}
+  // Web: WebAuthn + PRF
+  const challenge=crypto.getRandomValues(new Uint8Array(32)),userId=crypto.getRandomValues(new Uint8Array(16));
+  const cred=await navigator.credentials.create({publicKey:{challenge,rp:{name:'Draegis',id:rpId},
+    user:{id:userId,name:'draegis-vault',displayName:'Draegis'},
+    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},
+    timeout:60000,extensions:{prf:{}}}});
+  const ext=cred.getClientExtensionResults();
+  if(!ext||!ext.prf||!ext.prf.enabled)throw new Error('prf-no');
+  const credId=new Uint8Array(cred.rawId),salt=crypto.getRandomValues(new Uint8Array(32));
+  const prfKey=await bioPrf(credId,salt),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},prfKey,ENC.encode(master));
+  localStorage.setItem(BKEY,JSON.stringify({mode:'web',credId:b64(credId),salt:b64(salt),iv:b64(iv),ct:b64(ct)}));
+}
+async function bioUnlock(){
+  const c=bioCfg();if(!c)throw new Error('off');
+  if(c.mode==='native'){await NB.verifyIdentity({reason:'Abrir tu bóveda',title:'Draegis',subtitle:'Verifica tu identidad',description:''});
+    const cr=await NB.getCredentials({server:'draegis.vault'});return cr.password;}
+  const prfKey=await bioPrf(unb64(c.credId),unb64(c.salt));
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(c.iv)},prfKey,unb64(c.ct));
+  return DEC.decode(pt);
+}
+function bioDisable(){const c=bioCfg();if(c&&c.mode==='native'&&NB){NB.deleteCredentials({server:'draegis.vault'}).catch(()=>{});}localStorage.removeItem(BKEY);}
+async function openWithMaster(m){
+  const meta=JSON.parse(localStorage.getItem(VKEY));const key=await deriveKey(m,unb64(meta.salt));
+  if(meta.ct){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(meta.iv)},key,unb64(meta.ct));vaultData=JSON.parse(DEC.decode(pt));}else vaultData=[];
+  vaultKey=key;currentMaster=m;renderVault();toast('Abierta ✓');
+}
 function resetLock(){if(!vaultKey)return;clearTimeout(lockTimer);lockTimer=setTimeout(()=>{lockVault();toast('Bóveda bloqueada por inactividad');},180000);}
-function lockVault(){vaultKey=null;vaultData=[];clearTimeout(lockTimer);renderVault();}
+function lockVault(){vaultKey=null;vaultData=[];currentMaster=null;clearTimeout(lockTimer);renderVault();}
 ['click','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,resetLock,true));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&vaultKey){clearTimeout(lockTimer);lockTimer=setTimeout(lockVault,30000);}});
 
@@ -423,6 +475,16 @@ async function renderVault(){
     box.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copy(vaultData[+b.dataset.cp].p));
     box.querySelectorAll('[data-cu]').forEach(b=>b.onclick=()=>copy(vaultData[+b.dataset.cu].u));
     box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openModal(+b.dataset.edit));
+    const bb=$('#btnBio');
+    bb.textContent=bioCfg()?'👆 Huella / rostro: ACTIVADA (tocar para quitar)':'👆 Activar huella / rostro';
+    bb.classList.toggle('on',!!bioCfg());
+    bb.onclick=async()=>{
+      if(bioCfg()){bioDisable();toast('Biometría desactivada');renderVault();return;}
+      if(!currentMaster){return toast('Abre con tu contraseña maestra y vuelve a intentarlo');}
+      if(!(await bioAvailable()))return toast('Este dispositivo no tiene huella/rostro disponible');
+      try{await bioEnable(currentMaster);toast('Huella/rostro activada ✓');renderVault();}
+      catch(e){toast(e&&e.message==='prf-no'?'Tu navegador no permite biometría aquí; usa la contraseña':'No se pudo activar la biometría');}
+    };
     return;
   }
   open.style.display='none';locked.style.display='block';
@@ -435,13 +497,14 @@ async function renderVault(){
       if(a.length<8)return toast('Mínimo 8 caracteres'); if(a!==b)return toast('No coinciden');
       const salt=b64(crypto.getRandomValues(new Uint8Array(16)));
       localStorage.setItem(VKEY,JSON.stringify({salt,iv:'',ct:''}));
-      vaultKey=await deriveKey(a,unb64(salt));vaultData=[];await saveVault();renderVault();toast('Bóveda creada ✓');};
+      vaultKey=await deriveKey(a,unb64(salt));currentMaster=a;vaultData=[];await saveVault();renderVault();toast('Bóveda creada ✓');};
   }else{
-    locked.innerHTML=`<div class="card"><label class="lbl">Contraseña maestra</label><input type="password" id="mpIn" placeholder="Tu contraseña maestra">
-      <button class="btn" id="mpOpen" style="margin-top:14px">🔓 Abrir bóveda</button>
+    locked.innerHTML=`${bioCfg()?'<button class="btn" id="bioOpen" style="margin-bottom:12px">👆 Entrar con huella / rostro</button>':''}<div class="card"><label class="lbl">Contraseña maestra</label><input type="password" id="mpIn" placeholder="Tu contraseña maestra">
+      <button class="btn ghost" id="mpOpen" style="margin-top:14px">🔓 Abrir con contraseña</button>
       <button class="mini" id="mpRestore" style="width:100%;margin-top:12px;padding:9px">📥 Restaurar desde un respaldo</button>
       <button class="mini red" id="mpReset" style="width:100%;margin-top:8px;padding:9px">Olvidé mi contraseña (borrar bóveda)</button></div>`;
     $('#mpOpen').onclick=unlock;$('#mpIn').onkeydown=e=>{if(e.key==='Enter')unlock();};
+    if($('#bioOpen'))$('#bioOpen').onclick=async()=>{try{const m=await bioUnlock();await openWithMaster(m);}catch(e){toast('Biometría cancelada o no disponible');}};
     $('#mpRestore').onclick=()=>openBackup(true);
     $('#mpReset').onclick=()=>{const b=$('#mpReset');if(b.textContent.includes('Olvidé')){b.textContent='Toca otra vez para BORRAR todo';setTimeout(()=>{if($('#mpReset'))$('#mpReset').textContent='Olvidé mi contraseña (borrar bóveda)';},3000);}else{localStorage.removeItem(VKEY);renderVault();toast('Bóveda borrada');}};
   }
@@ -450,7 +513,7 @@ async function unlock(){
   const pw=$('#mpIn').value,meta=JSON.parse(localStorage.getItem(VKEY));
   try{const key=await deriveKey(pw,unb64(meta.salt));
     if(meta.ct){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(meta.iv)},key,unb64(meta.ct));vaultData=JSON.parse(DEC.decode(pt));}else vaultData=[];
-    vaultKey=key;renderVault();toast('Abierta ✓');
+    vaultKey=key;currentMaster=pw;renderVault();toast('Abierta ✓');
   }catch(e){toast('Contraseña incorrecta');}
 }
 $('#search').oninput=renderVault;
@@ -556,11 +619,32 @@ $('#twofaList').innerHTML=TWOFA.map(r=>`<div class="acc"><button><span><span cla
 $('#twofaList').querySelectorAll('.acc>button').forEach(b=>b.onclick=()=>b.parentElement.classList.toggle('open'));
 renderSec();
 
+/* ===== AUTO-ACTUALIZACIÓN ===== */
+const APP_VERSION='1.0.0';
+const UPDATE_BASE='https://dreamhell-dotcom.github.io/draegis-seguridad/updates';
+const CapUpd=(Cap&&Cap.Plugins)?Cap.Plugins.CapacitorUpdater:null;
+async function otaCheck(){
+  if(!CapUpd)return;                       // solo en la app nativa (Android/iOS)
+  try{await CapUpd.notifyAppReady();}catch(e){}   // confirma que la versión actual arrancó bien
+  try{
+    const r=await fetch(UPDATE_BASE+'/latest.json?t='+Date.now());
+    if(!r.ok)return;
+    const info=await r.json();
+    const cur=localStorage.getItem('draegis_ota_ver')||APP_VERSION;
+    if(info&&info.version&&info.url&&info.version!==cur){
+      const b=await CapUpd.download({url:info.url,version:info.version});
+      localStorage.setItem('draegis_ota_ver',info.version);
+      await CapUpd.set(b);                  // recarga con la versión nueva
+    }
+  }catch(e){}
+}
+
 /* init */
 regen();
 const h=location.hash.replace('#','');
 if(['eval','vault','sec','rec'].includes(h))document.querySelector(`nav button[data-v="${h}"]`).click();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+otaCheck();
 </script>
 </body>
 </html>
