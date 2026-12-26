@@ -1,7 +1,7 @@
 {
-  "versionCode": 8,
-  "versionName": "1.7",
+  "versionCode": 9,
+  "versionName": "1.8",
   "url": "https://github.com/dreamhell-dotcom/draegis-seguridad/releases/download/v1.0.0/Draegis.apk",
-  "sha256": "8a189e21a50cf756f3e7169325253ee41b60998599450827afa61d93bed943b1",
-  "notas": "Arreglo importante de la boveda: ahora la huella/rostro se activa AUTOMATICAMENTE al crear la boveda con cualquier metodo (contrasena, PIN o huella), para que nunca quedes bloqueado si usaste una clave generada que no memorizaste. El PIN o contrasena queda como respaldo."
+  "sha256": "96e54ceb9341987a2997bbe9e0b0b7a99292aa9e001c782cc2ace1a5d5012883",
+  "notas": "Arreglo de la huella: ahora el boton 'Activar huella/rostro' siempre responde (con mensajes claros si no tienes huella registrada) y se agrego el permiso de biometria. Puedes elegir PIN o contrasena como clave de la boveda y ahora se conserva bien el tipo. Tambien se publico toda la app en la version web (iOS/PWA)."
 }
