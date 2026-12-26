@@ -486,7 +486,7 @@ async function saveVault(){
   const meta=JSON.parse(localStorage.getItem(VKEY));
   const iv=crypto.getRandomValues(new Uint8Array(12));
   const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},vaultKey,ENC.encode(JSON.stringify(vaultData)));
-  localStorage.setItem(VKEY,JSON.stringify({salt:meta.salt,iv:b64(iv),ct:b64(ct)}));
+  localStorage.setItem(VKEY,JSON.stringify({salt:meta.salt,iv:b64(iv),ct:b64(ct),kind:meta.kind||'pwd'}));
 }
 /* ----- Biometría (huella / rostro) ----- */
 const Cap=window.Capacitor||null;
@@ -494,8 +494,9 @@ const NB=(Cap&&Cap.Plugins)?Cap.Plugins.NativeBiometric:null;
 const BKEY='draegis_bio_v1';
 const rpId=location.hostname||'localhost';
 function bioCfg(){try{return JSON.parse(localStorage.getItem(BKEY));}catch(e){return null;}}
+function withTimeout(p,ms,label){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error((label||'')+'timeout')),ms))]);}
 async function bioAvailable(){
-  if(NB){try{const r=await NB.isAvailable();return !!r.isAvailable;}catch(e){return false;}}
+  if(NB){try{const r=await withTimeout(NB.isAvailable(),6000,'bio-');return !!r.isAvailable;}catch(e){return false;}}
   if(window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable){
     try{return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();}catch(e){return false;}}
   return false;
@@ -527,7 +528,7 @@ async function bioEnable(master){
 }
 async function bioUnlock(){
   const c=bioCfg();if(!c)throw new Error('off');
-  if(c.mode==='native'){await NB.verifyIdentity({reason:'Abrir tu bóveda',title:'Draegis',subtitle:'Verifica tu identidad',description:''});
+  if(c.mode==='native'){await withTimeout(NB.verifyIdentity({reason:'Abrir tu bóveda',title:'Draegis Security Manager',subtitle:'Verifica tu identidad',description:''}),60000,'verify-');
     const cr=await NB.getCredentials({server:'draegis.vault'});return cr.password;}
   const prfKey=await bioPrf(unb64(c.credId),unb64(c.salt));
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(c.iv)},prfKey,unb64(c.ct));
@@ -576,10 +577,12 @@ async function renderVault(){
     bb.classList.toggle('on',!!bioCfg());
     bb.onclick=async()=>{
       if(bioCfg()){bioDisable();toast('Biometría desactivada');renderVault();return;}
-      if(!currentMaster){return toast('Abre con tu contraseña maestra y vuelve a intentarlo');}
-      if(!(await bioAvailable()))return toast('Este dispositivo no tiene huella/rostro disponible');
-      try{await bioEnable(currentMaster);toast('Huella/rostro activada ✓');renderVault();}
-      catch(e){toast(e&&e.message==='prf-no'?'Tu navegador no permite biometría aquí; usa la contraseña':'No se pudo activar la biometría');}
+      if(!currentMaster){return toast('Abre la bóveda primero y vuelve a intentarlo');}
+      toast('Comprobando huella/rostro…');
+      let ok=false; try{ ok=await bioAvailable(); }catch(e){ ok=false; }
+      if(!ok) return toast('No encuentro huella/rostro. Registra tu huella en Ajustes del teléfono y vuelve a intentarlo.');
+      try{ await withTimeout(bioEnable(currentMaster),15000,'enable-'); toast('✓ Huella/rostro activada'); renderVault(); }
+      catch(e){ const m=(e&&e.message)||''; toast(m.indexOf('timeout')>=0?'La huella no respondió. Intenta otra vez.':(m==='prf-no'?'Este navegador no permite biometría; usa la clave.':('No se pudo activar: '+(m||'error')))); }
     };
     return;
   }
@@ -613,7 +616,7 @@ async function renderVault(){
       // Activa huella/rostro automáticamente si el equipo la tiene, sea cual sea el método elegido.
       // Así, aunque uses una contraseña que no memorizas, siempre podrás entrar con la huella.
       let bioOn=false;
-      if(await bioAvailable()){try{await bioEnable(a);bioOn=true;}catch(e){}}
+      if(await bioAvailable()){try{await withTimeout(bioEnable(a),15000,'enable-');bioOn=true;}catch(e){}}
       if(lm==='bio') toast(bioOn?'Bóveda creada con huella ✓':'Bóveda creada. Entra con tu PIN; este equipo no activó la huella.');
       else toast(bioOn?'Bóveda creada ✓ — también abre con tu huella':'Bóveda creada ✓');
       renderVault();};
