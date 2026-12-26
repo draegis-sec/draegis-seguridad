@@ -127,6 +127,7 @@
         <button class="btn" id="btnCopyGen">📋 Copiar</button>
         <button class="btn ghost" id="btnRegen">↻ Otra</button>
       </div>
+      <button class="btn ghost" id="btnSaveGen" style="width:100%;margin-top:8px">🗄️ Guardar en la bóveda</button>
     </div>
     <div class="card">
       <div class="tabs">
@@ -194,29 +195,31 @@
     <div id="vaultOpen" style="display:none">
       <div class="row" style="margin-bottom:10px">
         <button class="btn sm" id="btnAdd">＋ Agregar</button>
-        <button class="btn sm ghost" id="btnScan">🛡️ Revisar cuentas</button>
+        <button class="btn sm ghost" id="btnImport">📥 Importar</button>
+        <button class="btn sm ghost" id="btnScan">🛡️ Revisar</button>
         <button class="btn sm ghost" id="btnLock">🔒 Bloquear</button>
       </div>
       <input type="text" id="search" placeholder="🔎 Buscar..." style="margin-bottom:12px" autocapitalize="off">
       <div id="entries"></div>
       <button class="mini" id="btnBio" style="width:100%;margin-top:6px;padding:10px">👆 Activar huella / rostro</button>
-      <button class="mini" id="btnBackup" style="width:100%;margin-top:6px;padding:10px">⬇︎ Respaldar / Restaurar (sin servidor)</button>
+      <button class="mini" id="btnBackup" style="width:100%;margin-top:6px;padding:10px">⬇︎ Respaldar / Restaurar (archivo cifrado)</button>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" id="antiTheft"><span>🛡️ Antirrobo: borrar la bóveda tras 10 intentos fallidos</span></label>
     </div>
   </section>
 
   <!-- SEGURIDAD -->
   <section class="view" id="v-sec">
     <h2>Asistente de seguridad</h2>
-    <div class="sub">Blinda tus cuentas paso a paso. Tú abres cada página oficial y haces el cambio; la app te guía y lleva el control.</div>
+    <div class="sub">Revisa el blindaje de tu teléfono y de todas tus cuentas. Tú abres cada página oficial; la app te guía y lleva el control.</div>
+    <div class="card"><b>📱 Seguridad del dispositivo</b><div id="devBody" style="margin-top:10px">Revisando…</div></div>
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center"><b>Tu progreso</b><span id="secPct" class="lenbadge">0%</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><b>Blindaje de tus cuentas</b><span id="secPct" class="lenbadge">0%</span></div>
       <div class="meter"><i id="secBar"></i></div>
-      <div id="secCheck"></div>
+      <div class="msmall" id="secSub" style="margin-top:6px"></div>
     </div>
-    <h3 style="font-size:16px;margin:16px 2px 6px">🔐 Activar la verificación en 2 pasos</h3>
-    <div class="sub" style="margin-bottom:12px">El candado extra: aunque roben tu contraseña, nadie entra sin el código. Toca cada servicio, abre su página oficial y actívalo.</div>
-    <div id="twofaList"></div>
-    <div class="ok" style="margin-top:4px">💡 Consejo: después de activar el 2 pasos, vuelve a la <b>Bóveda</b> y toca <b>Escanear</b> para ver si te queda alguna contraseña débil o repetida.</div>
+    <h3 style="font-size:16px;margin:16px 2px 6px">🔐 Tus plataformas</h3>
+    <div class="sub" style="margin-bottom:12px">Toca cada app para ver cómo activar la verificación en 2 pasos y marcar tu avance.</div>
+    <div id="platGrid"></div>
   </section>
 
   <!-- RECUPERAR -->
@@ -268,15 +271,39 @@
 
 <!-- Modal backup -->
 <div class="modal" id="bkModal"><div class="box">
-  <h3>Respaldo sin servidor</h3>
-  <p>Copia este código cifrado y guárdalo en un lugar seguro (otro teléfono, un papel, tu correo). Para restaurar en otro dispositivo, pégalo aquí y ábrelo con tu contraseña maestra. <b>Nada se sube a internet.</b></p>
+  <h3>Respaldo cifrado (sin servidor)</h3>
+  <p>Guarda este respaldo en una memoria USB, otro teléfono o tu correo. Va <b>cifrado con AES-256</b> y <b>solo se abre con TU contraseña/PIN maestro</b>: un archivo falso o de otra app es rechazado automáticamente. <b>Nada se sube a internet.</b></p>
   <label class="lbl">Tu respaldo cifrado</label>
-  <textarea id="bkText" rows="5"></textarea>
+  <textarea id="bkText" rows="4"></textarea>
   <div class="row" style="margin-top:12px">
-    <button class="btn sm" id="bkCopy">📋 Copiar</button>
-    <button class="btn sm ghost" id="bkImport">📥 Restaurar lo pegado</button>
+    <button class="btn sm" id="bkDownload">💾 Descargar archivo</button>
+    <button class="btn sm ghost" id="bkCopy">📋 Copiar</button>
   </div>
+  <label class="lbl" style="margin-top:12px">Restaurar desde un archivo .draegis</label>
+  <input type="file" id="bkFile" accept=".draegis,application/json,.json,.txt">
+  <button class="btn sm ghost" id="bkImport" style="margin-top:10px">📥 Restaurar lo pegado</button>
   <button class="btn ghost" id="bkClose" style="margin-top:12px">Cerrar</button>
+</div></div>
+
+<!-- Modal importar -->
+<div class="modal" id="impModal"><div class="box">
+  <h3>📥 Importar mis contraseñas</h3>
+  <p>Trae tus contraseñas de <b>Google, iCloud, Chrome</b> u otro gestor. Primero exporta un archivo <b>.csv</b> desde ahí y luego ábrelo aquí. <b>Todo se procesa en tu teléfono; el archivo nunca se sube a internet.</b></p>
+  <div class="acc"><button><span><span class="ico">📧</span> Cómo exportar de Google</span><span class="arrow">▾</span></button>
+    <div class="body"><ol><li>Entra a <b>passwords.google.com</b> (o Ajustes de Google › Gestor de contraseñas).</li><li>Toca el engranaje ⚙️ › <b>Exportar contraseñas</b>.</li><li>Confirma con tu huella/PIN y guarda el archivo .csv.</li><li>Vuelve aquí y toca <b>Elegir archivo</b>.</li></ol><a href="https://passwords.google.com/options" target="_blank" rel="noopener">Abrir Google Passwords ↗</a></div></div>
+  <div class="acc"><button><span><span class="ico">🍎</span> Cómo exportar de iPhone / iCloud</span><span class="arrow">▾</span></button>
+    <div class="body"><ol><li>Ajustes › <b>Contraseñas</b> (iOS 17+).</li><li>Toca ⋯ arriba a la derecha › <b>Exportar todas las contraseñas</b>.</li><li>Guarda el .csv en Archivos y ábrelo aquí.</li></ol><span class="msmall">En iPhone también puedes exportarlas desde Chrome.</span></div></div>
+  <label class="lbl" style="margin-top:12px">Elige tu archivo .csv</label>
+  <input type="file" id="impFile" accept=".csv,text/csv,text/comma-separated-values">
+  <div class="ok" style="margin-top:10px">🔒 Consejo: después de importar, <b>borra el archivo .csv</b> de tu teléfono: no está cifrado (así lo exporta Google/Apple).</div>
+  <button class="btn ghost" id="impClose" style="margin-top:12px">Cerrar</button>
+</div></div>
+
+<!-- Modal plataforma -->
+<div class="modal" id="platModal"><div class="box">
+  <h3 id="pmTitle"></h3>
+  <div id="pmBody"></div>
+  <button class="btn ghost" id="pmClose" style="margin-top:12px">Cerrar</button>
 </div></div>
 
 <div class="foot">DRAEGIS · Seguridad personal · Tus datos se cifran y quedan solo en este dispositivo.</div>
@@ -294,7 +321,7 @@ $$('nav button').forEach(b=>b.onclick=()=>{
   const v=b.dataset.v;
   $$('nav button').forEach(x=>x.classList.toggle('on',x===b));
   $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
-  location.hash=v; if(v==='vault')renderVault();
+  location.hash=v; if(v==='vault')renderVault(); if(v==='sec')renderDev();
 });
 addEventListener('hashchange',()=>{const h=location.hash.replace('#','');const b=document.querySelector(`nav button[data-v="${h}"]`);if(b&&!b.classList.contains('on'))b.click();});
 
@@ -344,6 +371,9 @@ $('#dMinus').onclick=()=>step('dcount',-1);$('#dPlus').onclick=()=>step('dcount'
 ['oUp','oLow','oNum','oSym','oAmb','pNum','pCap','pMix','pSym'].forEach(id=>$('#'+id).onchange=regen);
 $('#btnRegen').onclick=regen;
 $('#btnCopyGen').onclick=()=>{const v=$('#genOut').textContent;if(v&&v.length>2&&!v.includes('Elige'))copy(v);};
+$('#btnSaveGen').onclick=()=>{const v=$('#genOut').textContent;if(!v||v.length<3||v.includes('Elige'))return toast('Primero genera una clave');
+  if(!vaultKey){toast('Abre o crea tu bóveda para guardar');document.querySelector('nav button[data-v="vault"]').click();return;}
+  openModal();$('#mPw').value=v;toast('Pon el servicio y la página, y guarda');};
 $$('.modeBtn').forEach(b=>b.onclick=()=>{
   mode=b.dataset.mode;$$('.modeBtn').forEach(x=>x.classList.toggle('on',x===b));
   $('#pwOpts').style.display=mode==='pw'?'block':'none';
@@ -550,32 +580,66 @@ async function renderVault(){
   }
   open.style.display='none';locked.style.display='block';
   if(!stored){
-    locked.innerHTML=`<div class="ok">Crea una <b>contraseña maestra</b>. Con ella se cifra todo. <b>Si la olvidas, no hay forma de recuperar tus datos</b> (ni nosotros podemos: nunca salen de aquí).</div>
-      <div class="card"><label class="lbl">Nueva contraseña maestra</label><input type="password" id="mp1" placeholder="Mínimo 8 caracteres">
-      <label class="lbl">Repítela</label><input type="password" id="mp2" placeholder="Otra vez">
-      <button class="btn" id="mpCreate" style="margin-top:14px">Crear bóveda</button></div>`;
+    locked.innerHTML=`<div class="ok">Elige cómo quieres <b>entrar a tu bóveda</b>. Todo se cifra en este teléfono; nada se sube a internet.</div>
+      <div class="card">
+        <label class="lbl">¿Cómo quieres desbloquearla?</label>
+        <div class="tabs">
+          <button class="mini lockM on" data-lm="bio">👆 Huella / rostro</button>
+          <button class="mini lockM" data-lm="pin">🔢 PIN</button>
+          <button class="mini lockM" data-lm="pwd">🔑 Contraseña</button>
+        </div>
+        <div id="lmBody"></div>
+        <button class="btn" id="mpCreate" style="margin-top:14px">Crear bóveda</button>
+        <div class="msmall" style="margin-top:10px">💡 Con huella no tienes que recordar nada. Te pedimos un <b>PIN de respaldo</b> por si la huella falla o cambias de teléfono. <b>Si olvidas todo, los datos no se pueden recuperar</b> (ni nosotros: nunca salen de aquí).</div>
+      </div>`;
+    let lm='bio';
+    const lmRender=()=>{$('#lmBody').innerHTML = lm==='pwd'
+      ? `<label class="lbl">Contraseña maestra</label><input type="password" id="mp1" placeholder="Mínimo 8 caracteres" autocapitalize="off"><label class="lbl">Repítela</label><input type="password" id="mp2" placeholder="Otra vez" autocapitalize="off">`
+      : `<label class="lbl">${lm==='bio'?'PIN de respaldo (por si la huella falla)':'Tu PIN'}</label><input type="password" inputmode="numeric" id="mp1" placeholder="De 4 a 8 dígitos" maxlength="8"><label class="lbl">Repítelo</label><input type="password" inputmode="numeric" id="mp2" placeholder="Otra vez" maxlength="8">`;};
+    lmRender();
+    $$('.lockM').forEach(b=>b.onclick=()=>{lm=b.dataset.lm;$$('.lockM').forEach(x=>x.classList.toggle('on',x===b));lmRender();});
     $('#mpCreate').onclick=async()=>{const a=$('#mp1').value,b=$('#mp2').value;
-      if(a.length<8)return toast('Mínimo 8 caracteres'); if(a!==b)return toast('No coinciden');
+      if(lm==='pwd'){if(a.length<8)return toast('La contraseña: mínimo 8 caracteres');}
+      else{if(!/^\d{4,8}$/.test(a))return toast('El PIN debe tener de 4 a 8 dígitos');}
+      if(a!==b)return toast('No coinciden');
       const salt=b64(crypto.getRandomValues(new Uint8Array(16)));
-      localStorage.setItem(VKEY,JSON.stringify({salt,iv:'',ct:''}));
-      vaultKey=await deriveKey(a,unb64(salt));currentMaster=a;vaultData=[];await saveVault();renderVault();toast('Bóveda creada ✓');};
+      localStorage.setItem(VKEY,JSON.stringify({salt,iv:'',ct:'',kind:(lm==='pwd'?'pwd':'pin')}));
+      vaultKey=await deriveKey(a,unb64(salt));currentMaster=a;vaultData=[];await saveVault();
+      if(lm==='bio'){
+        if(await bioAvailable()){try{await bioEnable(a);toast('Bóveda creada con huella ✓');}catch(e){toast('Bóveda creada. Activa la huella luego desde la bóveda.');}}
+        else toast('Bóveda creada. Este equipo no tiene huella; entra con tu PIN.');
+      }else toast('Bóveda creada ✓');
+      renderVault();};
   }else{
-    locked.innerHTML=`${bioCfg()?'<button class="btn" id="bioOpen" style="margin-bottom:12px">👆 Entrar con huella / rostro</button>':''}<div class="card"><label class="lbl">Contraseña maestra</label><input type="password" id="mpIn" placeholder="Tu contraseña maestra">
-      <button class="btn ghost" id="mpOpen" style="margin-top:14px">🔓 Abrir con contraseña</button>
+    const kind=(JSON.parse(stored).kind)||'pwd';
+    const lab=kind==='pin'?'Tu PIN':'Contraseña maestra';
+    const inp=kind==='pin'?`<input type="password" inputmode="numeric" id="mpIn" placeholder="Tu PIN" maxlength="8">`:`<input type="password" id="mpIn" placeholder="Tu contraseña maestra" autocapitalize="off">`;
+    locked.innerHTML=`${bioCfg()?'<button class="btn" id="bioOpen" style="margin-bottom:12px">👆 Entrar con huella / rostro</button>':''}<div class="card"><label class="lbl">${lab}</label>${inp}
+      <button class="btn ghost" id="mpOpen" style="margin-top:14px">🔓 Abrir</button>
       <button class="mini" id="mpRestore" style="width:100%;margin-top:12px;padding:9px">📥 Restaurar desde un respaldo</button>
-      <button class="mini red" id="mpReset" style="width:100%;margin-top:8px;padding:9px">Olvidé mi contraseña (borrar bóveda)</button></div>`;
+      <button class="mini red" id="mpReset" style="width:100%;margin-top:8px;padding:9px">Olvidé todo (borrar bóveda)</button></div>`;
     $('#mpOpen').onclick=unlock;$('#mpIn').onkeydown=e=>{if(e.key==='Enter')unlock();};
     if($('#bioOpen'))$('#bioOpen').onclick=async()=>{try{const m=await bioUnlock();await openWithMaster(m);}catch(e){toast('Biometría cancelada o no disponible');}};
     $('#mpRestore').onclick=()=>openBackup(true);
-    $('#mpReset').onclick=()=>{const b=$('#mpReset');if(b.textContent.includes('Olvidé')){b.textContent='Toca otra vez para BORRAR todo';setTimeout(()=>{if($('#mpReset'))$('#mpReset').textContent='Olvidé mi contraseña (borrar bóveda)';},3000);}else{localStorage.removeItem(VKEY);renderVault();toast('Bóveda borrada');}};
+    $('#mpReset').onclick=()=>{const b=$('#mpReset');if(b.textContent.includes('Olvidé')){b.textContent='Toca otra vez para BORRAR todo';setTimeout(()=>{if($('#mpReset'))$('#mpReset').textContent='Olvidé todo (borrar bóveda)';},3000);}else{bioDisable();localStorage.removeItem(VKEY);renderVault();toast('Bóveda borrada');}};
   }
 }
+const FKEY='draegis_fail_v1';
+const getFails=()=>+(localStorage.getItem(FKEY)||0);
 async function unlock(){
   const pw=$('#mpIn').value,meta=JSON.parse(localStorage.getItem(VKEY));
+  const f=getFails();
+  if(f>=3){const wait=Math.min(120,(f-2)*5)*1000,last=+(localStorage.getItem(FKEY+'_t')||0),left=Math.ceil((last+wait-Date.now())/1000);
+    if(left>0)return toast('Demasiados intentos. Espera '+left+' s');}
   try{const key=await deriveKey(pw,unb64(meta.salt));
     if(meta.ct){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(meta.iv)},key,unb64(meta.ct));vaultData=JSON.parse(DEC.decode(pt));}else vaultData=[];
-    vaultKey=key;currentMaster=pw;renderVault();toast('Abierta ✓');
-  }catch(e){toast('Contraseña incorrecta');}
+    vaultKey=key;currentMaster=pw;localStorage.removeItem(FKEY);localStorage.removeItem(FKEY+'_t');renderVault();toast('Abierta ✓');
+  }catch(e){
+    const nf=f+1,wipe=localStorage.getItem('draegis_wipe')==='1';
+    localStorage.setItem(FKEY,nf);localStorage.setItem(FKEY+'_t',Date.now());
+    if(wipe&&nf>=10){bioDisable();localStorage.removeItem(VKEY);localStorage.removeItem(FKEY);renderVault();return toast('🧨 Borrado de seguridad activado (10 intentos fallidos).');}
+    toast('Clave incorrecta — intento '+nf+(wipe?' de 10':''));
+  }
 }
 $('#search').oninput=renderVault;
 /* modal entry */
@@ -625,19 +689,63 @@ $('#btnScan').onclick=()=>{
   $('#scanModal').classList.add('on');
 };
 $('#scanClose').onclick=()=>$('#scanModal').classList.remove('on');
-/* backup */
+/* backup — archivo FIRMADO: solo se restaura si lleva nuestra marca y luego abre con tu maestra */
+const BK_MAGIC='DRAEGIS-VAULT-BACKUP';
+function backupBlob(){const m=JSON.parse(localStorage.getItem(VKEY)||'{}');
+  return JSON.stringify({magic:BK_MAGIC,v:2,salt:m.salt,iv:m.iv,ct:m.ct,kind:m.kind||'pwd'});}
 function openBackup(restoreOnly){
-  $('#bkText').value = restoreOnly?'':(localStorage.getItem(VKEY)||'');
-  $('#bkText').placeholder = restoreOnly?'Pega aquí tu respaldo cifrado...':'';
+  $('#bkText').value = restoreOnly?'':(localStorage.getItem(VKEY)?backupBlob():'');
+  $('#bkText').placeholder = restoreOnly?'Pega aquí tu respaldo...':'';
   $('#bkModal').classList.add('on');
+}
+function restoreBlob(txt){
+  const o=JSON.parse(txt.trim());
+  if(o.magic!==BK_MAGIC && !o.salt) throw 0;           // rechaza archivos ajenos/falsos
+  if(!o.salt||!o.ct) throw 0;
+  localStorage.setItem(VKEY,JSON.stringify({salt:o.salt,iv:o.iv||'',ct:o.ct||'',kind:o.kind||'pwd'}));
+  $('#bkModal').classList.remove('on');vaultKey=null;renderVault();
+  toast('Respaldo cargado. Ábrelo con tu contraseña/PIN.');
 }
 $('#btnBackup').onclick=()=>openBackup(false);
 $('#bkClose').onclick=()=>$('#bkModal').classList.remove('on');
 $('#bkCopy').onclick=()=>copy($('#bkText').value);
-$('#bkImport').onclick=()=>{try{const o=JSON.parse($('#bkText').value.trim());if(!o.salt)throw 0;
-  localStorage.setItem(VKEY,JSON.stringify({salt:o.salt,iv:o.iv||'',ct:o.ct||''}));
-  $('#bkModal').classList.remove('on');vaultKey=null;renderVault();toast('Respaldo cargado. Ábrelo con tu maestra.');
-}catch(e){toast('Respaldo no válido');}};
+$('#bkDownload').onclick=()=>{const data=$('#bkText').value||backupBlob();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));
+  a.download='draegis-respaldo-'+new Date().toISOString().slice(0,10)+'.draegis';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('Archivo descargado');};
+$('#bkFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{restoreBlob(r.result);}catch(x){toast('Archivo no válido o no es un respaldo de Draegis');}};r.readAsText(f);};
+$('#bkImport').onclick=()=>{try{restoreBlob($('#bkText').value);}catch(e){toast('Respaldo no válido');}};
+
+/* antirrobo */
+(function(){const at=$('#antiTheft');if(at){at.checked=localStorage.getItem('draegis_wipe')==='1';at.onchange=()=>localStorage.setItem('draegis_wipe',at.checked?'1':'0');}})();
+
+/* importar contraseñas de Google / iCloud / otros (CSV, en el teléfono) */
+function parseCSV(text){const rows=[];let i=0,f='',row=[],q=false;
+  while(i<text.length){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+    else{if(c==='"')q=true;else if(c===','){row.push(f);f='';}else if(c==='\n'){row.push(f);rows.push(row);row=[];f='';}else if(c!=='\r')f+=c;}
+    i++;}
+  if(f.length||row.length){row.push(f);rows.push(row);}
+  return rows.filter(r=>r.some(x=>x&&x.trim()));}
+function importCSV(text){
+  const rows=parseCSV(text);if(rows.length<2)throw 0;
+  const head=rows[0].map(h=>h.toLowerCase().trim());
+  const col=(...k)=>head.findIndex(h=>k.some(x=>h.includes(x)));
+  const ci={s:col('name','title','sitio','servicio'),u:col('username','user','correo','email','usuario'),p:col('password','contrase','clave'),url:col('url','web','login_uri'),n:col('note','nota','otp')};
+  if(ci.p<0)throw 0;
+  let added=0;
+  for(let r=1;r<rows.length;r++){const row=rows[r],p=row[ci.p]||'';if(!p)continue;
+    const url=ci.url>=0?(row[ci.url]||''):'';
+    let s=(ci.s>=0&&row[ci.s])||(url?url.replace(/^https?:\/\//,'').split('/')[0]:'')||'Importada';
+    vaultData.push({s:s.slice(0,60),u:ci.u>=0?(row[ci.u]||''):'',p,n:[ci.n>=0?row[ci.n]:'',url&&('Sitio: '+url)].filter(Boolean).join(' · '),tfa:false,rec:false});added++;}
+  return added;}
+$('#btnImport').onclick=()=>{if(!vaultKey)return toast('Abre tu bóveda primero');$('#impModal').classList.add('on');};
+$('#impClose').onclick=()=>$('#impModal').classList.remove('on');
+$('#impModal').querySelectorAll('.acc>button').forEach(b=>b.onclick=()=>b.parentElement.classList.toggle('open'));
+$('#impFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!vaultKey)return toast('Abre tu bóveda primero');
+  const r=new FileReader();r.onload=async()=>{try{const n=importCSV(r.result);if(!n)return toast('No encontré contraseñas en el archivo');
+    await saveVault();$('#impModal').classList.remove('on');renderVault();toast('✓ '+n+' contraseña(s) importada(s)');}
+    catch(x){toast('No pude leer el archivo. ¿Es un .csv exportado de Google/iCloud?');}finally{e.target.value='';}};r.readAsText(f);};
 
 /* ===== RECUPERAR ===== */
 const REC=[
@@ -653,42 +761,101 @@ $('#recList').innerHTML=REC.map(r=>`<div class="acc"><button><span><span class="
   ${r.link?`<a href="${r.link}" target="_blank" rel="noopener">Abrir página oficial ↗</a>`:'<span class="msmall">Usa el teléfono/app oficial de tu banco.</span>'}</div></div>`).join('');
 $('#recList').querySelectorAll('.acc>button').forEach(b=>b.onclick=()=>b.parentElement.classList.toggle('open'));
 
-/* ===== SEGURIDAD ===== */
-const SKEY='draegis_sec_v1';
-const CHECKS=[
- 'Cambié las contraseñas débiles o repetidas',
- 'Activé la verificación en 2 pasos en mi correo',
- 'Activé la verificación en 2 pasos en mis redes sociales',
- 'Revisé y cerré sesiones o dispositivos desconocidos',
- 'Guardé mis contraseñas importantes en la Bóveda',
- 'Anoté mis códigos de respaldo en un lugar seguro',
- 'Revisé que mi correo y teléfono de recuperación estén al día'
+/* ===== SEGURIDAD: dispositivo + plataformas en cuadrícula ===== */
+const CK=[['pass','Contraseña fuerte y única'],['tfa','Verificación en 2 pasos'],['rec','Correo/teléfono de recuperación'],['sessions','Cerrar sesiones desconocidas'],['alerts','Alertas de inicio de sesión']];
+const g2=['Abre Ajustes › Seguridad / Cuenta de la app.','Entra en "Verificación en 2 pasos" y actívala.','Guarda los códigos de respaldo en un lugar seguro.'];
+const PLATFORMS=[
+ {id:'gmail',cat:'Correo',ic:'📧',t:'Gmail',link:'https://myaccount.google.com/signinoptions/twosv',steps:['Inicia sesión y toca "Comenzar".','Añade tu teléfono o una app de códigos (mejor passkey).','Guarda los códigos de respaldo.']},
+ {id:'outlook',cat:'Correo',ic:'📨',t:'Outlook',link:'https://account.microsoft.com/security',steps:['Entra a Seguridad › Verificación en dos pasos.','Actívala y elige cómo recibir el código.','Guarda los códigos de recuperación.']},
+ {id:'yahoo',cat:'Correo',ic:'📩',t:'Yahoo',link:'https://login.yahoo.com/account/security',steps:['Entra a Seguridad de la cuenta.','Activa la verificación en dos pasos.','Confirma con tu teléfono.']},
+ {id:'apple',cat:'Correo',ic:'🍎',t:'Apple ID',link:'https://appleid.apple.com',steps:['Ajustes › tu nombre › Inicio de sesión y seguridad.','Activa la autenticación de doble factor.','Verifica tus números de confianza.']},
+ {id:'facebook',cat:'Redes',ic:'📘',t:'Facebook',link:'https://www.facebook.com/security/2fac/settings/',steps:['Elige app de autenticación (más seguro) o SMS.','Confirma el código.','Guarda los códigos de recuperación.']},
+ {id:'instagram',cat:'Redes',ic:'📷',t:'Instagram',link:'https://www.instagram.com/accounts/two_factor_authentication/',steps:['Centro de cuentas › Contraseña y seguridad.','Autenticación en dos pasos › activar.','Guarda los códigos.']},
+ {id:'tiktok',cat:'Redes',ic:'🎵',t:'TikTok',link:'',steps:['Perfil › ☰ › Ajustes › Seguridad.','Verificación en dos pasos › activar.','Elige SMS o correo.']},
+ {id:'x',cat:'Redes',ic:'✖️',t:'X (Twitter)',link:'https://twitter.com/settings/account/login_verification',steps:['Ajustes › Seguridad › Autenticación en dos fases.','Usa app de autenticación o llave.','Guarda el código de respaldo.']},
+ {id:'snapchat',cat:'Redes',ic:'👻',t:'Snapchat',link:'',steps:g2},
+ {id:'linkedin',cat:'Redes',ic:'💼',t:'LinkedIn',link:'https://www.linkedin.com/psettings/two-step-verification',steps:g2},
+ {id:'whatsapp',cat:'Mensajería',ic:'💬',t:'WhatsApp',link:'',steps:['Ajustes › Cuenta › Verificación en dos pasos.','Actívala y crea un PIN de 6 dígitos.','Pon un correo de respaldo.']},
+ {id:'telegram',cat:'Mensajería',ic:'✈️',t:'Telegram',link:'',steps:['Ajustes › Privacidad y seguridad.','Verificación en dos pasos › crea una contraseña.','Añade correo de recuperación.']},
+ {id:'messenger',cat:'Mensajería',ic:'💭',t:'Messenger',link:'',steps:['Se protege con la seguridad de tu cuenta de Facebook.','Activa el 2 pasos en Facebook.']},
+ {id:'discord',cat:'Mensajería',ic:'🎮',t:'Discord',link:'',steps:['Ajustes de usuario › Mi cuenta.','Habilitar 2FA con app de autenticación.','Guarda el código de respaldo.']},
+ {id:'amazon',cat:'Compras',ic:'🛒',t:'Amazon',link:'https://www.amazon.com/a/settings/approval',steps:['Login y seguridad › Verificación en dos pasos.','Añade tu teléfono o app de códigos.','Confirma.']},
+ {id:'mercadolibre',cat:'Compras',ic:'🛍️',t:'Mercado Libre',link:'',steps:['Tu perfil › Seguridad.','Activa la verificación en dos pasos.','Confirma con tu teléfono.']},
+ {id:'aliexpress',cat:'Compras',ic:'📦',t:'AliExpress',link:'',steps:g2},
+ {id:'paypal',cat:'Dinero',ic:'💰',t:'PayPal',link:'https://www.paypal.com/myaccount/security/',steps:['Ajustes › Seguridad.','Verificación en dos pasos › configurar.','Usa app de autenticación o SMS.']},
+ {id:'banco',cat:'Dinero',ic:'🏦',t:'Banco',link:'',steps:['Entra a tu app/banca oficial (escríbela tú, no por enlaces).','Activa token/clave dinámica o 2 pasos.','Activa alertas de movimientos e inicio de sesión.']},
+ {id:'nequi',cat:'Dinero',ic:'💜',t:'Nequi',link:'',steps:['Abre Nequi › Perfil › Seguridad.','Activa biometría y clave dinámica.','Activa las notificaciones de movimientos.']},
+ {id:'daviplata',cat:'Dinero',ic:'❤️',t:'Daviplata',link:'',steps:['Abre DaviPlata › Seguridad.','Activa biometría y clave segura.','Activa alertas.']},
+ {id:'binance',cat:'Dinero',ic:'🟡',t:'Binance',link:'',steps:['Perfil › Seguridad.','Activa 2FA con app de autenticación (no solo SMS).','Guarda la clave de respaldo.']},
+ {id:'netflix',cat:'Entretenimiento',ic:'🎬',t:'Netflix',link:'',steps:['Cuenta › Seguridad.','Cambia a una contraseña única y fuerte.','Cierra sesión en dispositivos desconocidos.']},
+ {id:'spotify',cat:'Entretenimiento',ic:'🎧',t:'Spotify',link:'',steps:['Cuenta › pon contraseña única.','Cierra sesiones en todos lados si dudas.']},
+ {id:'youtube',cat:'Entretenimiento',ic:'▶️',t:'YouTube',link:'https://myaccount.google.com/signinoptions/twosv',steps:['Se protege con tu cuenta de Google.','Activa el 2 pasos de Google.']},
+ {id:'disney',cat:'Entretenimiento',ic:'✨',t:'Disney+',link:'',steps:g2},
+ {id:'steam',cat:'Juegos',ic:'🎯',t:'Steam',link:'',steps:['Instala Steam Guard (Steam Mobile).','Actívalo en Ajustes › Seguridad.','Guarda tus códigos.']},
+ {id:'playstation',cat:'Juegos',ic:'🎮',t:'PlayStation',link:'',steps:g2},
+ {id:'epic',cat:'Juegos',ic:'🕹️',t:'Epic Games',link:'',steps:g2},
+ {id:'roblox',cat:'Juegos',ic:'🧱',t:'Roblox',link:'',steps:g2},
+ {id:'github',cat:'Trabajo / Nube',ic:'🐙',t:'GitHub',link:'https://github.com/settings/security',steps:['Ajustes › Password and authentication.','Enable two-factor (app de autenticación).','Guarda los recovery codes.']},
+ {id:'dropbox',cat:'Trabajo / Nube',ic:'📁',t:'Dropbox',link:'',steps:g2},
 ];
-function getSec(){try{return JSON.parse(localStorage.getItem(SKEY))||{};}catch(e){return{};}}
-function renderSec(){
- const st=getSec();
- $('#secCheck').innerHTML=CHECKS.map((c,i)=>`<label class="chk"><input type="checkbox" data-sc="${i}" ${st[i]?'checked':''}><span>${c}</span></label>`).join('');
- $('#secCheck').querySelectorAll('[data-sc]').forEach(b=>b.onchange=()=>{const s=getSec();s[b.dataset.sc]=b.checked;localStorage.setItem(SKEY,JSON.stringify(s));renderSec();});
- const done=CHECKS.filter((_,i)=>st[i]).length,pct=Math.round(done/CHECKS.length*100);
- $('#secPct').textContent=pct+'%';$('#secBar').style.width=pct+'%';
- $('#secBar').style.background=pct<50?'var(--amber)':'var(--teal)';
- $('#secPct').style.color=pct<50?'var(--amber)':'var(--teal)';
+const S2KEY='draegis_sec2_v1';
+const getSec2=()=>{try{return JSON.parse(localStorage.getItem(S2KEY))||{};}catch(e){return{};}};
+const setSec2=o=>localStorage.setItem(S2KEY,JSON.stringify(o));
+const platDone=id=>{const s=getSec2()[id]||{};return CK.filter(([k])=>s[k]).length;};
+function renderPlatforms(){
+  const cats={};PLATFORMS.forEach(p=>{(cats[p.cat]=cats[p.cat]||[]).push(p);});
+  let html='';
+  for(const c in cats){
+    html+=`<div class="msmall" style="margin:12px 2px 6px;color:var(--teal);font-weight:700">${c}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:9px">`;
+    html+=cats[c].map(p=>{const n=platDone(p.id),col=n===5?'var(--teal)':n>0?'var(--amber)':'var(--muted)';
+      return `<button class="platTile" data-p="${p.id}" style="background:#141120;border:1px solid #241f36;border-radius:14px;padding:11px 4px;color:#eef;cursor:pointer;text-align:center">
+        <div style="font-size:26px;line-height:1">${p.ic}</div>
+        <div style="font-size:10.5px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.t}</div>
+        <div style="font-size:10px;color:${col};margin-top:3px">${n===5?'✓ listo':n+'/5'}</div></button>`;}).join('');
+    html+='</div>';
+  }
+  $('#platGrid').innerHTML=html;
+  $('#platGrid').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openPlat(b.dataset.p));
+  const touched=PLATFORMS.filter(p=>platDone(p.id)>0),tot=touched.length*5,done=touched.reduce((a,p)=>a+platDone(p.id),0);
+  const pct=tot?Math.round(done/tot*100):0,col=pct<50?'var(--amber)':'var(--teal)';
+  $('#secPct').textContent=pct+'%';$('#secBar').style.width=pct+'%';$('#secBar').style.background=col;$('#secPct').style.color=col;
+  const full=PLATFORMS.filter(p=>platDone(p.id)===5).length;
+  $('#secSub').textContent=touched.length?`🛡️ ${full} a nivel inquebrantable · ${touched.length} en revisión. Marca las apps que uses.`:'Aún no revisas ninguna. Toca las apps que uses para empezar.';
 }
-const TWOFA=[
- {ic:'📧',t:'Gmail / Google',link:'https://myaccount.google.com/signinoptions/twosv',steps:['Inicia sesión y toca "Comenzar".','Añade tu teléfono y confirma el código.','Guarda los códigos de respaldo.']},
- {ic:'📨',t:'Outlook / Microsoft',link:'https://account.microsoft.com/security',steps:['Entra a "Seguridad" › "Verificación en dos pasos".','Actívala y elige cómo recibir el código.','Guarda los códigos de recuperación.']},
- {ic:'💬',t:'WhatsApp',link:'',steps:['Abre WhatsApp › Ajustes › Cuenta.','Toca "Verificación en dos pasos" › Activar.','Crea un PIN de 6 dígitos y pon un correo de respaldo.']},
- {ic:'📘',t:'Facebook',link:'https://www.facebook.com/security/2fac/settings/',steps:['Elige "App de autenticación" (más seguro) o SMS.','Confirma el código.','Guarda los códigos de recuperación.']},
- {ic:'📷',t:'Instagram',link:'https://www.instagram.com/accounts/two_factor_authentication/',steps:['Elige app de autenticación o SMS.','Confirma el código.','Guarda los códigos de respaldo.']},
- {ic:'🍎',t:'Apple ID / iPhone',link:'https://appleid.apple.com/account/manage',steps:['Entra en "Inicio de sesión y seguridad".','Activa la autenticación de doble factor.','Verifica tus números de confianza.']},
- {ic:'🛒',t:'Amazon',link:'https://www.amazon.com/a/settings/approval',steps:['Entra a "Verificación en dos pasos" › Comenzar.','Añade tu teléfono o una app de códigos.','Confirma el código.']},
- {ic:'🏦',t:'Banco / billetera',link:'',steps:['Entra a tu app o banca oficial (escribe tú la dirección).','Activa el "token", "clave dinámica" o verificación en 2 pasos.','Activa las alertas de movimientos y de inicio de sesión.']}
-];
-$('#twofaList').innerHTML=TWOFA.map(r=>`<div class="acc"><button><span><span class="ico">${r.ic}</span> ${r.t}</span><span class="arrow">▾</span></button>
-  <div class="body"><ol>${r.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
-  ${r.link?`<a href="${r.link}" target="_blank" rel="noopener">Abrir página oficial ↗</a>`:'<span class="msmall">Se hace dentro de la app oficial.</span>'}</div></div>`).join('');
-$('#twofaList').querySelectorAll('.acc>button').forEach(b=>b.onclick=()=>b.parentElement.classList.toggle('open'));
-renderSec();
+function openPlat(id){const p=PLATFORMS.find(x=>x.id===id);if(!p)return;const s=getSec2()[id]||{};
+  $('#pmTitle').innerHTML=p.ic+' '+p.t;
+  $('#pmBody').innerHTML=`<ol style="margin:0 0 10px;padding-left:18px">${p.steps.map(x=>`<li style="margin:5px 0">${x}</li>`).join('')}</ol>
+    ${p.link?`<a href="${p.link}" target="_blank" rel="noopener">Abrir página oficial ↗</a>`:'<span class="msmall">Se hace dentro de la app oficial.</span>'}
+    <div style="margin-top:12px;font-weight:700">Marca lo que ya tienes activado:</div>
+    ${CK.map(([k,t])=>`<label class="chk"><input type="checkbox" data-ck="${k}" ${s[k]?'checked':''}><span>${t}</span></label>`).join('')}`;
+  $('#pmBody').querySelectorAll('[data-ck]').forEach(b=>b.onchange=()=>{const o=getSec2();o[id]=o[id]||{};o[id][b.dataset.ck]=b.checked;setSec2(o);renderPlatforms();});
+  $('#platModal').classList.add('on');
+}
+$('#pmClose').onclick=()=>$('#platModal').classList.remove('on');
+function devRow(ok,label){const ic=ok===true?'✅':ok===false?'⚠️':'•',c=ok===true?'var(--teal)':ok===false?'var(--amber)':'var(--muted)';
+  return `<div style="display:flex;gap:8px;align-items:flex-start;margin:7px 0"><span>${ic}</span><span style="color:${c}">${label}</span></div>`;}
+async function renderDev(){
+  const el=$('#devBody');if(!el)return;const DA=window.DeviceAudit;
+  if(DA&&DA.run){try{const d=JSON.parse(DA.run());let h='';
+    h+=devRow(!!d.lock,d.lock?'Tienes bloqueo de pantalla activo.':'Sin bloqueo de pantalla: actívalo YA en Ajustes.');
+    h+=devRow(!!d.bio,d.bio?'Huella/rostro disponible en el equipo.':'Sin biometría configurada.');
+    h+=devRow(!d.root,d.root?'El equipo parece "rooteado": riesgo alto para tus datos.':'El equipo no está rooteado.');
+    h+=devRow(!d.a11y,d.a11y?('Hay '+(d.a11yCount||'')+' app(s) con permisos de accesibilidad: pueden leer tu pantalla. Revísalas antes de escribir contraseñas.'):'Sin apps sospechosas con accesibilidad.');
+    h+=devRow(!d.overlay,d.overlay?'Hay apps que se dibujan sobre otras: cuidado con pantallas falsas.':'Sin apps dibujando sobre otras.');
+    h+=devRow(!d.unknownSrc,d.unknownSrc?'Permitida la instalación de orígenes desconocidos: desactívalo si no lo necesitas.':'Instalación limitada a tiendas oficiales.');
+    h+=devRow(!d.adb,d.adb?'Depuración USB (ADB) activada: desactívala si no la usas.':'Depuración USB desactivada.');
+    h+=`<div class="msmall" style="margin-top:8px">Android ${d.sdk||'?'} · parche de seguridad ${d.patch||'?'}</div>`;
+    el.innerHTML=h;return;
+  }catch(e){}}
+  const bio=await bioAvailable().catch(()=>false);
+  el.innerHTML=`<div class="msmall" style="margin-bottom:8px">El chequeo automático completo está en la app de Android. En iPhone el sistema no deja leerlo; aquí tienes la verificación guiada:</div>
+    ${devRow(bio?true:null,bio?'Este dispositivo tiene huella/rostro disponible.':'Configura Face ID / huella / código de bloqueo.')}
+    ${devRow(null,'Mantén el sistema y las apps actualizados.')}
+    ${devRow(null,'Instala apps solo desde la tienda oficial.')}
+    ${devRow(null,'Revisa permisos: ninguna app rara con "accesibilidad" o "mostrar sobre otras apps".')}
+    ${devRow(null,'Si el teléfono se comporta raro o saliste de una página insegura, no escribas contraseñas nuevas.')}`;
+}
+renderPlatforms();renderDev();
 
 /* ===== AUTO-ACTUALIZACIÓN (mismo sistema que las otras apps Draegis) =====
    La app nativa expone window.DraegisNative (check/install). Lee version.json en GitHub;
