@@ -30,8 +30,11 @@ h1 b{color:var(--teal);}
   background:rgba(0,194,178,.14);color:var(--teal);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;}
 .note{font-size:13.5px;color:var(--muted);margin-top:14px;line-height:1.5;}
 .note b{color:var(--teal);}
-#qrbox{display:flex;flex-direction:column;align-items:center;gap:12px;}
-#qrbox img{width:200px;height:200px;border-radius:14px;background:#fff;padding:10px;}
+#qrbox2{display:flex;justify-content:center;gap:16px;margin-top:4px;}
+.qrcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;}
+.qrlab{font-size:15px;font-weight:700;color:var(--ink);}
+.qrcol img{width:100%;max-width:180px;aspect-ratio:1;border-radius:12px;background:#fff;padding:8px;}
+.qrcap{font-size:13px;color:var(--muted);}
 .hide{display:none!important;}
 .spin{width:20px;height:20px;border:3px solid rgba(4,32,29,.3);border-top-color:#04201D;border-radius:50%;animation:sp 1s linear infinite;}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -70,13 +73,12 @@ h1 b{color:var(--teal);}
 
 <!-- DESKTOP / OTROS -->
 <div class="card hide" id="desktop">
-  <div class="plat">📱 Instálala en tu celular</div>
-  <div id="qrbox">
-    <img id="qrimg" alt="QR de descarga">
-    <div class="sub" style="margin:0">Escanea este código con la cámara de tu celular.</div>
+  <div class="plat">📱 Escanea el QR de tu sistema con la cámara</div>
+  <div id="qrbox2">
+    <div class="qrcol"><div class="qrlab">🤖 Android</div><img src="qr_android.png" alt="QR Android"><div class="qrcap">Se descarga sola</div></div>
+    <div class="qrcol"><div class="qrlab">🍎 iPhone</div><img src="qr_ios.png" alt="QR iPhone"><div class="qrcap">Añadir a inicio</div></div>
   </div>
-  <a class="btn" id="btnApkD" href="#" style="margin-top:18px">⬇︎ Descargar APK (Android)</a>
-  <a class="btn ghost" href="index.html">Abrir la app web en este equipo</a>
+  <a class="btn ghost" href="index.html" style="margin-top:18px">Abrir la app web en este equipo</a>
 </div>
 
 <div class="foot">
@@ -106,10 +108,6 @@ if(isAndroid){
   show('ios');
 }else{
   show('desktop');
-  document.getElementById('btnApkD').href=APK;
-  document.getElementById('btnApkD').setAttribute('download','Draegis.apk');
-  // QR local (apunta a esta misma página: el celular repite la detección y auto-descarga)
-  document.getElementById('qrimg').src="qr.png";
 }
 </script>
 </body></html>
