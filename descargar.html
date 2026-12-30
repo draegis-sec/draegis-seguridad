@@ -1,0 +1,115 @@
+<!DOCTYPE html><html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Descargar Draegis Security</title>
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0A1020">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#0A1020;--card:#141C32;--ink:#EAEFF8;--muted:#9AA6C2;--teal:#2BF0DC;--teal-d:#00C2B2;--line:rgba(234,239,248,.12);}
+html,body{background:var(--bg);color:var(--ink);font-family:'Inter','Segoe UI',system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased;}
+body{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:28px 20px 48px;
+  background:radial-gradient(800px 800px at 50% 0%,rgba(0,194,178,.16),transparent 60%),var(--bg);}
+.logo{width:120px;height:120px;border-radius:30px;object-fit:cover;margin-top:18px;
+  box-shadow:0 0 0 1px rgba(0,194,178,.3),0 16px 50px rgba(0,194,178,.3);}
+h1{font-size:30px;font-weight:700;margin-top:20px;text-align:center;letter-spacing:.5px;}
+h1 b{color:var(--teal);}
+.sub{color:var(--muted);font-size:16px;margin-top:8px;text-align:center;max-width:440px;line-height:1.5;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;margin-top:26px;width:100%;max-width:440px;
+  box-shadow:0 20px 60px rgba(0,0,0,.45);}
+.plat{font-size:13px;font-weight:700;letter-spacing:2px;color:var(--teal);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--teal-d);color:#04201D;
+  font-weight:700;font-size:19px;padding:18px;border:none;border-radius:14px;cursor:pointer;text-decoration:none;
+  box-shadow:0 10px 30px rgba(0,194,178,.35);}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none;font-weight:600;font-size:16px;padding:15px;margin-top:12px;}
+.steps{list-style:none;margin:16px 0 0;padding:0;counter-reset:s;}
+.steps li{position:relative;padding:10px 0 10px 44px;color:var(--muted);font-size:15.5px;line-height:1.45;border-top:1px solid var(--line);}
+.steps li:first-child{border-top:none;}
+.steps li b{color:var(--ink);}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:9px;width:30px;height:30px;border-radius:50%;
+  background:rgba(0,194,178,.14);color:var(--teal);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;}
+.note{font-size:13.5px;color:var(--muted);margin-top:14px;line-height:1.5;}
+.note b{color:var(--teal);}
+#qrbox{display:flex;flex-direction:column;align-items:center;gap:12px;}
+#qrbox img{width:200px;height:200px;border-radius:14px;background:#fff;padding:10px;}
+.hide{display:none!important;}
+.spin{width:20px;height:20px;border:3px solid rgba(4,32,29,.3);border-top-color:#04201D;border-radius:50%;animation:sp 1s linear infinite;}
+@keyframes sp{to{transform:rotate(360deg)}}
+.foot{color:var(--muted);font-size:12.5px;margin-top:30px;text-align:center;max-width:420px;line-height:1.5;}
+.foot b{color:var(--ink);}
+</style></head>
+<body>
+<img class="logo" src="icon-512.png" alt="Draegis Security">
+<h1>Draegis <b>Security</b></h1>
+<div class="sub">Contraseñas fuertes, bóveda cifrada y blindaje de tus cuentas. <b style="color:var(--ink)">Todo en tu dispositivo.</b></div>
+
+<!-- ANDROID -->
+<div class="card hide" id="android">
+  <div class="plat">🤖 Android</div>
+  <a class="btn" id="btnApk" href="#"><span class="spin" id="apkSpin"></span><span id="apkTxt">Descargando…</span></a>
+  <ol class="steps">
+    <li>Cuando termine, <b>abre el archivo descargado</b> (Draegis.apk).</li>
+    <li>Toca <b>Instalar</b>. Si el teléfono lo pide, permite <b>"instalar de orígenes desconocidos"</b> y vuelve a Instalar.</li>
+    <li>Abre <b>Draegis Security</b> desde tu pantalla de inicio.</li>
+  </ol>
+  <div class="note">¿No inició la descarga? Toca el botón de arriba otra vez.</div>
+</div>
+
+<!-- IPHONE -->
+<div class="card hide" id="ios">
+  <div class="plat">🍎 iPhone / iPad</div>
+  <div class="sub" style="text-align:left;margin:0 0 4px">En iPhone, Apple no permite instalar apps fuera de la App Store. Instálala como app web <b style="color:var(--ink)">en un paso</b>:</div>
+  <ol class="steps">
+    <li>Toca el botón <b>Compartir</b> &#x2191; (abajo en Safari).</li>
+    <li>Elige <b>"Añadir a pantalla de inicio"</b>.</li>
+    <li>Toca <b>Añadir</b>. ¡Listo, queda como una app!</li>
+  </ol>
+  <a class="btn" id="btnAppIos" href="index.html" style="margin-top:16px">Abrir Draegis ahora</a>
+  <div class="note">Funciona sin conexión y tus datos quedan solo en tu iPhone.</div>
+</div>
+
+<!-- DESKTOP / OTROS -->
+<div class="card hide" id="desktop">
+  <div class="plat">📱 Instálala en tu celular</div>
+  <div id="qrbox">
+    <img id="qrimg" alt="QR de descarga">
+    <div class="sub" style="margin:0">Escanea este código con la cámara de tu celular.</div>
+  </div>
+  <a class="btn" id="btnApkD" href="#" style="margin-top:18px">⬇︎ Descargar APK (Android)</a>
+  <a class="btn ghost" href="index.html">Abrir la app web en este equipo</a>
+</div>
+
+<div class="foot">
+  <b>Draegis Security</b> &middot; Seguridad personal &middot; 100% local<br>
+  ✉ draegis.security@gmail.com
+</div>
+
+<script>
+var APK="https://github.com/draegis-sec/draegis-seguridad/releases/download/v1.0.0/Draegis.apk";
+var ua=navigator.userAgent||"";
+var isAndroid=/Android/i.test(ua);
+var isIOS=/iPhone|iPad|iPod/i.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+function show(id){document.getElementById(id).classList.remove('hide');}
+function dl(){var a=document.createElement('a');a.href=APK;a.download='Draegis.apk';
+  document.body.appendChild(a);a.click();a.remove();}
+if(isAndroid){
+  show('android');
+  var btn=document.getElementById('btnApk');
+  btn.href=APK; btn.setAttribute('download','Draegis.apk');
+  btn.addEventListener('click',function(e){e.preventDefault();dl();});
+  // auto-descarga al abrir (como Leviathan)
+  setTimeout(function(){ dl();
+    document.getElementById('apkSpin').classList.add('hide');
+    document.getElementById('apkTxt').textContent='⬇︎ Descargar Draegis.apk';
+  }, 700);
+}else if(isIOS){
+  show('ios');
+}else{
+  show('desktop');
+  document.getElementById('btnApkD').href=APK;
+  document.getElementById('btnApkD').setAttribute('download','Draegis.apk');
+  // QR local (apunta a esta misma página: el celular repite la detección y auto-descarga)
+  document.getElementById('qrimg').src="qr.png";
+}
+</script>
+</body></html>
